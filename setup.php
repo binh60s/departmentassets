@@ -1,0 +1,45 @@
+<?php
+
+use Glpi\Plugin\Hooks;
+
+function plugin_init_departmentassets()
+{
+    global $PLUGIN_HOOKS;
+
+    $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['departmentassets'] = true;
+
+    require_once __DIR__ . '/inc/menu.class.php';
+
+    if (Session::getLoginUserID()) {
+        $PLUGIN_HOOKS[Hooks::MENU_TOADD]['departmentassets'] = [
+            'tools' => PluginDepartmentassetsMenu::class,
+        ];
+    }
+}
+
+function plugin_version_departmentassets()
+{
+    return [
+        'name'         => 'Tài sản phòng ban',
+        'version'      => '1.0.23',
+        'author'       => 'TS24',
+        'license'      => 'GPLv2+',
+        'homepage'     => '',
+        'requirements' => [
+            'glpi' => [
+                'min' => '10.0.0',
+                'max' => '10.0.99',
+            ],
+        ],
+    ];
+}
+
+function plugin_departmentassets_check_prerequisites()
+{
+    return version_compare(GLPI_VERSION, '10.0.0', '>=');
+}
+
+function plugin_departmentassets_check_config($verbose = false)
+{
+    return true;
+}
