@@ -146,6 +146,25 @@ class PluginDepartmentassetsPermission
         }
 
         ProfileRight::cleanAllPossibleRights();
+
+        // Refresh the currently logged-in profile after an in-place plugin upgrade.
+        $activeProfileId = (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
+        if ($activeProfileId > 0) {
+            $activeRight = $DB->request([
+                'SELECT' => ['rights'],
+                'FROM' => 'glpi_profilerights',
+                'WHERE' => [
+                    'profiles_id' => $activeProfileId,
+                    'name' => $rightName,
+                ],
+                'LIMIT' => 1,
+            ])->current();
+            $_SESSION['glpiactiveprofile'][$rightName] = $activeRight
+                ? (int) $activeRight['rights']
+                : 0;
+            unset($_SESSION['glpimenu']);
+        }
+
         return true;
     }
 }
