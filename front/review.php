@@ -2,6 +2,7 @@
 include('../../../inc/includes.php');
 Session::checkCentralAccess();
 require_once __DIR__ . '/../inc/inventory.class.php';
+require_once __DIR__ . '/../inc/permission.class.php';
 global $DB, $CFG_GLPI;
 
 $isAjaxRequest = isset($_SERVER['HTTP_X_REQUESTED_WITH'])
@@ -28,6 +29,10 @@ $preview = PluginDepartmentassetsInventory::getDraftPreview($inventoryId);
 if (!$preview) {
     Html::displayNotFoundError();
     exit;
+}
+
+if (!PluginDepartmentassetsPermission::canManageInventory((int) $preview['inventory']['entities_id'])) {
+    Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
 }
 
 $message = '';
