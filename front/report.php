@@ -1,6 +1,7 @@
 <?php
 include('../../../inc/includes.php');
 require_once __DIR__ . '/../inc/inventory.class.php';
+require_once __DIR__ . '/../inc/permission.class.php';
 require_once __DIR__ . '/../inc/spreadsheetml.class.php';
 Session::checkCentralAccess();
 
@@ -65,8 +66,7 @@ foreach ($DB->request([
     }
 }
 
-if (!$sheets && !(Session::haveRight('config', UPDATE)
-    && Session::haveAccessToEntity((int) $inventory['entities_id']))) {
+if (!$sheets && !PluginDepartmentassetsPermission::canViewInventory((int) $inventory['entities_id'])) {
     Html::displayNotFoundError();
     exit;
 }
