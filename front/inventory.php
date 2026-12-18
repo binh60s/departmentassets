@@ -49,23 +49,26 @@ if ($inventory) {
 }
 
 $canManageInventoryEntity = $inventory
-    && Session::haveRight('config', UPDATE)
-    && Session::haveAccessToEntity((int) $inventory['entities_id']);
+    && (
+        PluginDepartmentassetsPermission::canViewInventory((int) $inventory['entities_id'])
+        || PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id'])
+        || PluginDepartmentassetsPermission::canDeleteInventory((int) $inventory['entities_id'])
+    );
 
 if (!$inventory || (!$accessibleSheet && !$canManageInventoryEntity)) {
     Html::displayNotFoundError();
     exit;
 }
 
-$canManage = Session::haveRight('config', UPDATE)
-    && Session::haveAccessToEntity((int) $inventory['entities_id']);
+$canManage = PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id']);
+$canDelete = PluginDepartmentassetsPermission::canDeleteInventory((int) $inventory['entities_id']);
 $canCloseInventory = $canManage;
 $message = '';
 $messageType = 'info';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['delete_inventory'])) {
-        if (!$canManage) {
+        if (!$canDelete) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
         if (PluginDepartmentassetsInventory::deleteInventory($inventoryId)) {
@@ -308,7 +311,7 @@ if ($inventory['status'] === 'draft' && $canManage
     echo "<a class='btn btn-primary' href='" . plugin_departmentassets_detail_escape($baseUrl . 'review.php?id=' . $inventoryId) . "'>Rà soát phạm vi Draft</a>";
 }
 echo "<a class='btn btn-outline-primary' href='" . plugin_departmentassets_detail_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='inventories.php'>Quay lại danh sách đợt</a></div></div>";
-if ($canManage && PluginDepartmentassetsInventory::canDeleteInventory($inventoryId)) {
+if ($canDelete && PluginDepartmentassetsInventory::canDeleteInventory($inventoryId)) {
     echo "<div class='alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2'><span><strong>Xóa đợt kiểm kê:</strong> chỉ khả dụng khi chưa hoàn thành và chưa chốt. Thao tác sẽ xóa Snapshot và dữ liệu kiểm kê của plugin, không xóa tài sản GLPI.</span><form method='post' onsubmit=\"return confirm('Xóa toàn bộ đợt và dữ liệu Snapshot liên quan? Không thể hoàn tác. Tài sản gốc GLPI sẽ được giữ nguyên.');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('inventory_id', ['value' => $inventoryId]) . "<button class='btn btn-danger' name='delete_inventory' value='1'>XÓA ĐỢT & SNAPSHOT</button></form></div>";
 }
 
