@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['save_departmentasset
     Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
 }
 
-Session::checkCSRF($_POST);
+// inc/includes.php already validates the CSRF token for POST requests.
 
 global $DB, $CFG_GLPI;
 $profilesId = (int) ($_POST['profiles_id'] ?? 0);
