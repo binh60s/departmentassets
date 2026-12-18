@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/permission.class.php';
+
 /**
  * Inventory data layer for GLPI 10.0.x.
  * Snapshots are immutable after creation.
@@ -345,7 +347,6 @@ class PluginDepartmentassetsInventory
             $inventoryId <= 0
             || !is_string($expectedScopeHash) || !preg_match('/^[a-f0-9]{64}$/', $expectedScopeHash)
             || !Session::getLoginUserID()
-            || !Session::haveRight('config', UPDATE)
         ) {
             return false;
         }
@@ -366,7 +367,7 @@ class PluginDepartmentassetsInventory
                 !$inventory
                 || $inventory['status'] !== 'draft'
                 || (int) ($_SESSION['glpiactive_entity'] ?? -1) !== (int) $inventory['entities_id']
-                || !Session::haveAccessToEntity((int) $inventory['entities_id'])
+                || !PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id'])
             ) {
                 $DB->rollBack();
                 return false;
@@ -695,9 +696,8 @@ class PluginDepartmentassetsInventory
             'LIMIT' => 1,
         ])->current();
         if (!$inventory || $inventory['status'] !== 'draft'
-            || !Session::haveRight('config', UPDATE)
             || (int) ($_SESSION['glpiactive_entity'] ?? -1) !== (int) $inventory['entities_id']
-            || !Session::haveAccessToEntity((int) $inventory['entities_id'])) {
+            || !PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id'])) {
             return false;
         }
         require_once __DIR__ . '/asset.class.php';
@@ -829,7 +829,7 @@ class PluginDepartmentassetsInventory
         $itemId = (int) $itemId;
         $entityId = (int) $entityId;
         $reason = trim((string) $reason);
-        if ($inventoryId <= 0 || !Session::haveRight('config', UPDATE)
+        if ($inventoryId <= 0
             || $reason === '' || mb_strlen($reason, 'UTF-8') > 2000) {
             return false;
         }
@@ -841,7 +841,7 @@ class PluginDepartmentassetsInventory
         ])->current();
         if (!$inventory || $inventory['status'] !== 'draft'
             || (int) ($_SESSION['glpiactive_entity'] ?? -1) !== (int) $inventory['entities_id']
-            || !Session::haveAccessToEntity((int) $inventory['entities_id'])) {
+            || !PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id'])) {
             return false;
         }
         if ($type === 'asset' && $itemId > 0 && preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', (string) $itemtype)) {
@@ -931,8 +931,7 @@ class PluginDepartmentassetsInventory
             'WHERE' => ['id' => (int) $inventoryId],
             'LIMIT' => 1,
         ])->current();
-        if (!$inventory || !Session::haveRight('config', UPDATE)
-            || !Session::haveAccessToEntity((int) $inventory['entities_id'])
+        if (!$inventory || !PluginDepartmentassetsPermission::canDeleteInventory((int) $inventory['entities_id'])
             || !in_array($inventory['status'], ['draft', 'open'], true)
             || !empty($inventory['closed_at'])) {
             return false;
