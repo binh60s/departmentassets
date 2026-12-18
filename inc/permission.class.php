@@ -1,29 +1,151 @@
 <?php
 
 /**
- * Plugin-specific authorization for inventory Sheet workflow actions.
+ * Plugin-specific authorization for inventory workflows.
  *
- * GLPI Entity access is always checked separately for the Sheet's Entity.
- * These checks intentionally do not depend on the global config UPDATE right.
+ * Every permission is independent from GLPI's global configuration rights.
+ * Entity access remains a mandatory second check for every entity-scoped action.
  */
 class PluginDepartmentassetsPermission
 {
-    public static function getActiveProfileId()
+    const RIGHT_NAME = 'plugin_departmentassets_inventory';
+
+    const RIGHT_VIEW    = READ;
+    const RIGHT_CREATE  = CREATE;
+    const RIGHT_MANAGE  = UPDATE;
+    const RIGHT_DELETE  = DELETE;
+    const RIGHT_CONFIRM = 128;
+    const RIGHT_UNLOCK  = 256;
+
+    public static function getRightsDefinition()
     {
-        return (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
+        return [
+            self::RIGHT_VIEW    => 'Xem danh sách và chi tiết đợt kiểm kê',
+            self::RIGHT_CREATE  => 'Tạo đợt kiểm kê',
+            self::RIGHT_MANAGE  => 'Quản lý đợt: rà soát phạm vi, tạo Snapshot và chốt đợt',
+            self::RIGHT_DELETE  => 'Xóa đợt kiểm kê và Snapshot',
+            self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
+            self::RIGHT_UNLOCK  => 'Mở khóa Sheet đã xác nhận',
+        ];
+    }
+
+    public static function hasRight($right)
+    {
+        return Session::haveRight(self::RIGHT_NAME, (int) $right);
+    }
+
+    public static function canViewInventory($entitiesId)
+    {
+        return self::hasRight(self::RIGHT_VIEW)
+            && Session::haveAccessToEntity((int) $entitiesId);
+    }
+
+    public static function canCreateInventory($entitiesId)
+    {
+        return self::hasRight(self::RIGHT_CREATE)
+            && (int) $entitiesId >= 0
+            && Session::haveAccessToEntity((int) $entitiesId);
+    }
+
+    public static function canManageInventory($entitiesId)
+    {
+        return self::hasRight(self::RIGHT_MANAGE)
+            && Session::haveAccessToEntity((int) $entitiesId);
+    }
+
+    public static function canDeleteInventory($entitiesId)
+    {
+        return self::hasRight(self::RIGHT_DELETE)
+            && Session::haveAccessToEntity((int) $entitiesId);
     }
 
     public static function canConfirmSheet($entitiesId)
     {
-        $allowedProfiles = [4, 9, 11];
-
-        return in_array(self::getActiveProfileId(), $allowedProfiles, true)
+        return self::hasRight(self::RIGHT_CONFIRM)
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
     public static function canUnlockSheet($entitiesId)
     {
-        return self::getActiveProfileId() === 9
+        return self::hasRight(self::RIGHT_UNLOCK)
             && Session::haveAccessToEntity((int) $entitiesId);
+    }
+
+    /**
+     * Register the right in GLPI and initialize sensible defaults once.
+     * Existing user-configured rights are never overwritten on plugin updates.
+     */
+    public static function installRights()
+    {
+        global $DB;
+
+        $rightName = self::RIGHT_NAME;
+        $existing = $DB->request([
+            'COUNT' => 'cpt',
+            'FROM' => 'glpi_profilerights',
+            'WHERE' => ['name' => $rightName],
+        ])->current();
+
+        if (!$existing || (int) $existing['cpt'] === 0) {
+            if (!ProfileRight::addProfileRights([$rightName])) {
+                return false;
+            }
+
+            $allRights = self::RIGHT_VIEW
+                | self::RIGHT_CREATE
+                | self::RIGHT_MANAGE
+                | self::RIGHT_DELETE
+                | self::RIGHT_CONFIRM
+                | self::RIGHT_UNLOCK;
+
+            // Super-admin profiles are identified by GLPI's own profile UPDATE right.
+            foreach ($DB->request([
+                'SELECT' => ['profiles_id'],
+                'DISTINCT' => true,
+                'FROM' => 'glpi_profilerights',
+                'WHERE' => [
+                    'name' => 'profile',
+                    'rights' => ['&', UPDATE],
+                ],
+            ]) as $row) {
+                $DB->update('glpi_profilerights', ['rights' => $allRights], [
+                    'profiles_id' => (int) $row['profiles_id'],
+                    'name' => $rightName,
+                ]);
+            }
+
+            // TS24's named operational profiles receive the agreed defaults.
+            foreach ($DB->request([
+                'SELECT' => ['id', 'name'],
+                'FROM' => 'glpi_profiles',
+            ]) as $profile) {
+                $name = mb_strtolower(trim((string) $profile['name']), 'UTF-8');
+                $rights = null;
+
+                if ($name === 'head-manager') {
+                    $rights = $allRights;
+                } elseif ($name === 'trưởng phòng') {
+                    $rights = self::RIGHT_VIEW | self::RIGHT_CONFIRM;
+                }
+
+                if ($rights !== null) {
+                    $DB->update('glpi_profilerights', ['rights' => $rights], [
+                        'profiles_id' => (int) $profile['id'],
+                        'name' => $rightName,
+                    ]);
+                }
+            }
+        } else {
+            // Add a zero-valued row for profiles created after the right was introduced.
+            foreach ($DB->request([
+                'SELECT' => ['id'],
+                'FROM' => 'glpi_profiles',
+            ]) as $profile) {
+                ProfileRight::fillProfileRights((int) $profile['id']);
+            }
+        }
+
+        ProfileRight::cleanAllPossibleRights();
+        return true;
     }
 }
