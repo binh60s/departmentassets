@@ -9,6 +9,12 @@ function plugin_init_departmentassets()
     $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['departmentassets'] = true;
 
     require_once __DIR__ . '/inc/menu.class.php';
+    require_once __DIR__ . '/inc/profile.class.php';
+    require_once __DIR__ . '/inc/permission.class.php';
+
+    Plugin::registerClass(PluginDepartmentassetsProfile::class, [
+        'addtabon' => ['Profile'],
+    ]);
 
     if (Session::getLoginUserID()) {
         $PLUGIN_HOOKS[Hooks::MENU_TOADD]['departmentassets'] = [
@@ -21,7 +27,7 @@ function plugin_version_departmentassets()
 {
     return [
         'name'         => 'Tài sản phòng ban',
-        'version'      => '1.0.23',
+        'version'      => '1.0.24',
         'author'       => 'TS24',
         'license'      => 'GPLv2+',
         'homepage'     => '',
