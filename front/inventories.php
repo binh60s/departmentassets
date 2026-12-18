@@ -2,6 +2,7 @@
 include('../../../inc/includes.php');
 Session::checkCentralAccess();
 require_once __DIR__ . '/../inc/inventory.class.php';
+require_once __DIR__ . '/../inc/permission.class.php';
 global $DB, $CFG_GLPI;
 
 function plugin_departmentassets_inventory_escape($value)
@@ -10,11 +11,13 @@ function plugin_departmentassets_inventory_escape($value)
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-// Quản lý đợt và phân công Sheet yêu cầu quyền cấu hình GLPI.
+// Inventory list access, creation and management use separate plugin rights.
 $activeEntity = (int) ($_SESSION['glpiactive_entity'] ?? -1);
-$canManage = Session::haveRight('config', UPDATE)
-    && $activeEntity >= 0
-    && Session::haveAccessToEntity($activeEntity);
+if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)) {
+    Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
+}
+$canCreate = PluginDepartmentassetsPermission::canCreateInventory($activeEntity);
+$canManage = PluginDepartmentassetsPermission::canManageInventory($activeEntity);
 $message = '';
 $messageType = 'info';
 if (isset($_GET['created']) && (int) $_GET['created'] > 0) {
@@ -31,8 +34,9 @@ if (isset($_GET['created']) && (int) $_GET['created'] > 0) {
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$canManage) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_inventory'])) {
+    $activeEntity = (int) ($_SESSION['glpiactive_entity'] ?? -1);
+    if (!PluginDepartmentassetsPermission::canCreateInventory($activeEntity)) {
         Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
     }
 
@@ -126,7 +130,7 @@ echo "<a class='btn btn-secondary' href='myassets.php'>Danh sách tài sản</a>
 if ($message !== '') {
     echo "<div class='alert alert-" . plugin_departmentassets_inventory_escape($messageType) . ($messageType === 'danger' ? " fw-bold text-danger" : "") . "' role='alert'>" . plugin_departmentassets_inventory_escape($message) . "</div>";
 }
-if ($canManage) {
+if ($canCreate) {
     echo "<div class='card mb-3'><div class='card-header'><strong>Tạo đợt kiểm kê</strong></div><div class='card-body'>";
     echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo "<div class='row g-3'>";
