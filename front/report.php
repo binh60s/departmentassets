@@ -125,6 +125,49 @@ if ($sheets) {
     }
 }
 
+
+// Đọc phân loại sở hữu từ TS24 Asset Ownership theo cặp itemtype + items_id.
+// Tài sản chưa có bản ghi phân loại dùng mặc định "company", giống manage.php.
+$ownershipLabels = [
+    'company'  => 'Tài sản Cty',
+    'personal' => 'Tài sản cá nhân',
+    'rented'   => 'Tài sản thuê/mượn',
+    'custody'  => 'Tài sản giữ hộ',
+    'unknown'  => 'Chưa xác định',
+];
+$ownershipByAsset = [];
+if ($assets && $DB->tableExists('glpi_plugin_ts24assetownerships')) {
+    $assetIdsByType = [];
+    foreach ($assets as $asset) {
+        $itemtype = (string) $asset['itemtype'];
+        $itemsId = (int) $asset['items_id'];
+        if ($itemtype !== '' && $itemsId > 0) {
+            $assetIdsByType[$itemtype][] = $itemsId;
+        }
+    }
+
+    foreach ($assetIdsByType as $itemtype => $itemsIds) {
+        foreach ($DB->request([
+            'SELECT' => ['items_id', 'ownership'],
+            'FROM' => 'glpi_plugin_ts24assetownerships',
+            'WHERE' => [
+                'itemtype' => $itemtype,
+                'items_id' => array_values(array_unique($itemsIds)),
+            ],
+        ]) as $classification) {
+            $key = $itemtype . ':' . (int) $classification['items_id'];
+            $ownershipByAsset[$key] = (string) $classification['ownership'];
+        }
+    }
+}
+
+foreach ($assets as &$asset) {
+    $key = (string) $asset['itemtype'] . ':' . (int) $asset['items_id'];
+    $ownership = $ownershipByAsset[$key] ?? 'company';
+    $asset['ownership'] = $ownershipLabels[$ownership] ?? $ownershipLabels['unknown'];
+}
+unset($asset);
+
 $totalAssets = count($assets);
 $totalPresent = 0;
 $totalAbsent = 0;
@@ -177,7 +220,7 @@ if (($_GET['export'] ?? '') === 'xls') {
         ]],
         ['style' => 'header', 'height' => 32, 'cells' => [
             'Sheet / Phòng ban', 'Loại tài sản', 'Tên tài sản', 'Cấu hình/Thông số',
-            'Serial', 'Mã tài sản (ezBook)', 'Entity tài sản', 'Vị trí',
+            'Serial', 'Mã tài sản (ezBook)', 'Entity tài sản', 'Vị trí', 'Sở hữu',
             'Người sử dụng', 'Kết quả kiểm kê', 'Ghi chú'
         ]]
     ];
@@ -191,7 +234,7 @@ if (($_GET['export'] ?? '') === 'xls') {
             plugin_departmentassets_report_entity_label($sheet['name']),
             $asset['itemtype'], $asset['snapshot_name'], $asset['configuration'],
             $asset['snapshot_serial'], $asset['snapshot_otherserial'],
-            plugin_departmentassets_report_entity_label($assetEntity), $location,
+            plugin_departmentassets_report_entity_label($assetEntity), $location, $asset['ownership'],
             plugin_departmentassets_report_user($asset['users_id']),
             ((int) $asset['is_present'] === 1 ? 'Có' : 'Không'), $asset['note']
         ]];
@@ -227,7 +270,7 @@ if (($_GET['export'] ?? '') === 'xls') {
     $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '-', $inventory['code']);
     PluginDepartmentassetsSpreadsheetML::output('kiem-ke-' . $safeCode . '.xls', [
         ['name' => 'Tong hop', 'widths' => [190, 75, 65, 75, 130, 170, 150, 170, 150], 'rows' => $summaryRows],
-        ['name' => 'Chi tiet tai san', 'widths' => [180, 120, 220, 260, 150, 170, 180, 150, 170, 110, 250], 'rows' => $assetRows],
+        ['name' => 'Chi tiet tai san', 'widths' => [180, 120, 220, 260, 150, 170, 180, 150, 140, 170, 110, 250], 'rows' => $assetRows],
         ['name' => 'Tai san phat hien', 'widths' => [180, 220, 260, 150, 170, 150, 170, 150], 'rows' => $discoveryRows]
     ]);
 }
@@ -261,7 +304,7 @@ if (($_GET['export'] ?? '') === 'csv') {
         'Người lưu gần nhất', 'Thời điểm lưu',
         'Người xác nhận', 'Thời điểm xác nhận', 'Loại tài sản',
         'Tên tài sản snapshot', 'Cấu hình/Thông số', 'Serial', 'Mã tài sản (ezBook)', 'Entity tài sản',
-        'Vị trí', 'Người sử dụng', 'Kết quả kiểm kê', 'Ghi chú'
+        'Vị trí', 'Sở hữu', 'Người sử dụng', 'Kết quả kiểm kê', 'Ghi chú'
     ]);
     foreach ($assets as $asset) {
         $sheet = $sheets[(int) $asset['sheets_id']];
@@ -286,6 +329,7 @@ if (($_GET['export'] ?? '') === 'csv') {
             $asset['snapshot_otherserial'],
             Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']),
             (int) $asset['locations_id'] > 0 ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '',
+            $asset['ownership'],
             plugin_departmentassets_report_user($asset['users_id']),
             $resultLabel,
             $asset['note'],
@@ -339,7 +383,7 @@ foreach ($sheets as $sheet) {
 }
 echo "</tbody></table></div></div>";
 
-echo "<div class='card'><div class='card-header'><strong>BM-07 · Biên bản kiểm kê chi tiết theo phòng ban</strong><span class='text-muted ms-2'>" . $totalAssets . " tài sản</span></div><div class='table-responsive departmentassets-bm07-table'><table class='table table-striped table-hover mb-0' style='min-width:1450px;'><thead><tr><th>Sheet</th><th>Loại</th><th>Tên tài sản</th><th>Cấu hình/Thông số</th><th>Serial</th><th>Mã tài sản (ezBook)</th><th>Entity</th><th>Vị trí</th><th>Người sử dụng</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>";
+echo "<div class='card'><div class='card-header'><strong>BM-07 · Biên bản kiểm kê chi tiết theo phòng ban</strong><span class='text-muted ms-2'>" . $totalAssets . " tài sản</span></div><div class='table-responsive departmentassets-bm07-table'><table class='table table-striped table-hover mb-0' style='min-width:1580px;'><thead><tr><th>Sheet</th><th>Loại</th><th>Tên tài sản</th><th>Cấu hình/Thông số</th><th>Serial</th><th>Mã tài sản (ezBook)</th><th>Entity</th><th>Vị trí</th><th>Sở hữu</th><th>Người sử dụng</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>";
 foreach ($assets as $asset) {
     $sheet = $sheets[(int) $asset['sheets_id']];
     $location = (int) $asset['locations_id'] > 0 ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '—';
@@ -352,12 +396,13 @@ foreach ($assets as $asset) {
     echo "<td>" . plugin_departmentassets_report_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
     echo "<td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_entity_label($assetEntity)) . "</td>";
     echo "<td>" . plugin_departmentassets_report_escape($location) . "</td>";
+    echo "<td>" . plugin_departmentassets_report_escape($asset['ownership']) . "</td>";
     echo "<td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_user($asset['users_id'])) . "</td>";
     echo "<td>" . ((int) $asset['is_present'] === 1 ? 'Có' : 'Không') . "</td>";
     echo "<td>" . nl2br(plugin_departmentassets_report_escape($asset['note'] ?: '—')) . "</td></tr>";
 }
 if (!$assets) {
-    echo "<tr><td colspan='11' class='text-center text-muted py-4'>Không có dữ liệu tài sản.</td></tr>";
+    echo "<tr><td colspan='12' class='text-center text-muted py-4'>Không có dữ liệu tài sản.</td></tr>";
 }
 echo "</tbody></table></div></div>";
 
