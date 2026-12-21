@@ -4,6 +4,10 @@ require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 Session::checkCentralAccess();
 
+if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)) {
+    Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
+}
+
 global $DB, $CFG_GLPI;
 
 function plugin_departmentassets_post_escape($value)
@@ -376,6 +380,21 @@ if ($notes) {
     }
 }
 
+// Keep pre-1.0.26 BM-09 task records available as a read-only archive.
+$legacyActions = [];
+$legacyWhere = ['inventories_id' => $inventoryId];
+if ($accessibleSheets) {
+    $legacyWhere['sheets_id'] = array_keys($accessibleSheets);
+}
+foreach ($DB->request([
+    'SELECT' => ['id', 'sheets_id', 'inventory_assets_id', 'action_text', 'assigned_to', 'status', 'due_date', 'completed_at', 'created_by', 'date_creation'],
+    'FROM' => 'glpi_plugin_departmentassets_inventory_actions',
+    'WHERE' => $legacyWhere,
+    'ORDER' => 'id DESC',
+]) as $legacyAction) {
+    $legacyActions[] = $legacyAction;
+}
+
 $baseUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/';
 Html::header('Ghi nhận sau kiểm kê', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
 echo "<div class='container-fluid'>";
@@ -467,6 +486,24 @@ if (!$notes) {
     }
 }
 echo "</div></div>";
+
+if ($legacyActions) {
+    echo "<details class='card mb-3'><summary class='card-header'><strong>Dữ liệu BM-09 cũ (chỉ đọc)</strong><span class='text-muted ms-2'>" . count($legacyActions) . " bản ghi giao việc trước phiên bản 1.0.26</span></summary>";
+    echo "<div class='table-responsive'><table class='table table-sm table-striped mb-0'><thead><tr><th>Phòng ban</th><th>Tài sản</th><th>Nội dung cũ</th><th>Người nhận</th><th>Hạn xử lý</th><th>Trạng thái cũ</th><th>Người tạo</th><th>Ngày tạo</th></tr></thead><tbody>";
+    foreach ($legacyActions as $legacyAction) {
+        $legacyAsset = $assets[(int) $legacyAction['inventory_assets_id']] ?? null;
+        $legacyStatus = ['open' => 'Chưa thực hiện', 'in_progress' => 'Đang thực hiện', 'completed' => 'Hoàn tất'];
+        echo "<tr><td>" . plugin_departmentassets_post_escape($accessibleSheets[(int) $legacyAction['sheets_id']]['name'] ?? '—') . "</td>";
+        echo "<td>" . plugin_departmentassets_post_escape($legacyAsset['snapshot_name'] ?? '—') . "</td>";
+        echo "<td>" . nl2br(plugin_departmentassets_post_escape($legacyAction['action_text'])) . "</td>";
+        echo "<td>" . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($legacyAction['assigned_to'])) . "</td>";
+        echo "<td>" . plugin_departmentassets_post_escape($legacyAction['due_date'] ?: '—') . "</td>";
+        echo "<td>" . plugin_departmentassets_post_escape($legacyStatus[$legacyAction['status']] ?? $legacyAction['status']) . "</td>";
+        echo "<td>" . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($legacyAction['created_by'])) . "</td>";
+        echo "<td>" . plugin_departmentassets_post_escape($legacyAction['date_creation']) . "</td></tr>";
+    }
+    echo "</tbody></table></div></details>";
+}
 
 echo "<div class='card mb-3 post-inventory-reconciliation'><div class='card-header'><strong>Đối chiếu snapshot và kết quả thực tế</strong></div><div class='table-responsive'><table class='table table-striped table-hover mb-0' style='min-width:1050px'><thead><tr><th>Phòng ban</th><th>Loại</th><th>Tên tài sản</th><th>Cấu hình/Thông số</th><th>Serial</th><th>Mã tài sản (ezBook)</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>";
 if (!$assets) {
