@@ -71,18 +71,6 @@ if (!$sheets && !PluginDepartmentassetsPermission::canViewInventory((int) $inven
     exit;
 }
 
-$discoveries = [];
-if ($sheets) {
-    foreach ($DB->request([
-        'SELECT' => ['id', 'sheets_id', 'name', 'description', 'serial', 'otherserial', 'locations_id', 'reported_by', 'date_creation'],
-        'FROM' => 'glpi_plugin_departmentassets_inventory_discoveries',
-        'WHERE' => ['inventories_id' => $inventoryId, 'sheets_id' => array_keys($sheets)],
-        'ORDER' => 'sheets_id ASC, id ASC',
-    ]) as $discovery) {
-        $discoveries[] = $discovery;
-    }
-}
-
 $assets = [];
 $assetIds = [];
 if ($sheets) {
@@ -243,35 +231,10 @@ if (($_GET['export'] ?? '') === 'xls') {
         $assetRows[] = ['style' => 'body', 'cells' => ['Không có dữ liệu tài sản.']];
     }
 
-    $discoveryRows = [
-        ['style' => 'title', 'height' => 30, 'cells' => ['BM-07 · PHỤ LỤC TÀI SẢN PHÁT HIỆN NGOÀI SNAPSHOT']],
-        ['style' => 'header', 'height' => 32, 'cells' => [
-            'Phòng ban', 'Tên tài sản', 'Mô tả', 'Serial', 'Mã tài sản (ezBook)',
-            'Vị trí', 'Người ghi nhận', 'Ngày ghi nhận'
-        ]]
-    ];
-    $discoveryIndex = 0;
-    foreach ($discoveries as $discovery) {
-        $sheetName = $sheets[(int) $discovery['sheets_id']]['name'] ?? '—';
-        $locationName = (int) $discovery['locations_id'] > 0
-            ? Dropdown::getDropdownName('glpi_locations', (int) $discovery['locations_id']) : '';
-        $discoveryRows[] = ['style' => ($discoveryIndex++ % 2 === 0 ? 'body' : 'alt'), 'cells' => [
-            plugin_departmentassets_report_entity_label($sheetName),
-            $discovery['name'], $discovery['description'], $discovery['serial'],
-            $discovery['otherserial'], $locationName,
-            plugin_departmentassets_report_user($discovery['reported_by']),
-            $discovery['date_creation']
-        ]];
-    }
-    if (!$discoveries) {
-        $discoveryRows[] = ['style' => 'body', 'cells' => ['Không ghi nhận tài sản phát hiện ngoài snapshot.']];
-    }
-
     $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '-', $inventory['code']);
     PluginDepartmentassetsSpreadsheetML::output('kiem-ke-' . $safeCode . '.xls', [
         ['name' => 'Tong hop', 'widths' => [190, 75, 65, 75, 130, 170, 150, 170, 150], 'rows' => $summaryRows],
-        ['name' => 'Chi tiet tai san', 'widths' => [180, 120, 220, 260, 150, 170, 180, 150, 140, 170, 110, 250], 'rows' => $assetRows],
-        ['name' => 'Tai san phat hien', 'widths' => [180, 220, 260, 150, 170, 150, 170, 150], 'rows' => $discoveryRows]
+        ['name' => 'Chi tiet tai san', 'widths' => [180, 120, 220, 260, 150, 170, 180, 150, 140, 170, 110, 250], 'rows' => $assetRows]
     ]);
 }
 
@@ -361,7 +324,6 @@ foreach ([
     ['Tổng tài sản', $totalAssets],
     ['Có', $totalPresent],
     ['Không', $totalAbsent],
-    ['Tài sản phát hiện thêm', count($discoveries)],
 ] as $metric) {
     echo "<div class='col-6 col-lg-3'><div class='text-muted'>" . plugin_departmentassets_report_escape($metric[0]) . "</div><strong>" . plugin_departmentassets_report_escape($metric[1]) . "</strong></div>";
 }
@@ -403,28 +365,6 @@ foreach ($assets as $asset) {
 }
 if (!$assets) {
     echo "<tr><td colspan='12' class='text-center text-muted py-4'>Không có dữ liệu tài sản.</td></tr>";
-}
-echo "</tbody></table></div></div>";
-
-echo "<div class='card mt-3'><div class='card-header'><strong>BM-07 · Phụ lục tài sản phát hiện ngoài snapshot</strong><span class='text-muted ms-2'>" . count($discoveries) . " bản ghi</span></div>";
-echo "<div class='table-responsive'><table class='table table-striped mb-0'><thead><tr><th>Phòng ban</th><th>Tên tài sản</th><th>Mô tả</th><th>Serial</th><th>Mã tài sản (ezBook)</th><th>Vị trí</th><th>Người ghi nhận</th><th>Ngày ghi nhận</th></tr></thead><tbody>";
-if (!$discoveries) {
-    echo "<tr><td colspan='8' class='text-center text-muted'>Không ghi nhận tài sản phát hiện ngoài snapshot.</td></tr>";
-} else {
-    foreach ($discoveries as $discovery) {
-        $sheetName = $sheets[(int) $discovery['sheets_id']]['name'] ?? '—';
-        $locationName = (int) $discovery['locations_id'] > 0
-            ? Dropdown::getDropdownName('glpi_locations', (int) $discovery['locations_id'])
-            : '—';
-        echo "<tr><td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_entity_label($sheetName)) . "</td>";
-        echo "<td>" . plugin_departmentassets_report_escape($discovery['name']) . "</td>";
-        echo "<td>" . nl2br(plugin_departmentassets_report_escape($discovery['description'] ?: '—')) . "</td>";
-        echo "<td>" . plugin_departmentassets_report_escape($discovery['serial'] ?: '—') . "</td>";
-        echo "<td>" . plugin_departmentassets_report_escape($discovery['otherserial'] ?: '—') . "</td>";
-        echo "<td>" . plugin_departmentassets_report_escape($locationName) . "</td>";
-        echo "<td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_user($discovery['reported_by'])) . "</td>";
-        echo "<td>" . plugin_departmentassets_report_escape($discovery['date_creation']) . "</td></tr>";
-    }
 }
 echo "</tbody></table></div></div>";
 
