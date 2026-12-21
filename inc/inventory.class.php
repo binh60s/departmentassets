@@ -649,6 +649,46 @@ class PluginDepartmentassetsInventory
     }
 
     /**
+     * Non-destructive schema for private post-inventory management notes.
+     * Notes are attached to an inventory; related assets reference immutable
+     * inventory_assets rows, while other subjects are stored as plain text.
+     */
+    public static function installNotesSchema()
+    {
+        global $DB;
+        $queries = [
+            "CREATE TABLE IF NOT EXISTS `glpi_plugin_departmentassets_inventory_notes` (
+                `id` int unsigned NOT NULL AUTO_INCREMENT,
+                `inventories_id` int unsigned NOT NULL,
+                `note_text` text NOT NULL,
+                `created_by` int unsigned NOT NULL DEFAULT 0,
+                `date_creation` datetime DEFAULT NULL,
+                `updated_by` int unsigned NOT NULL DEFAULT 0,
+                `date_mod` datetime DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                KEY `inventory_notes` (`inventories_id`, `date_creation`),
+                KEY `created_by` (`created_by`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE IF NOT EXISTS `glpi_plugin_departmentassets_note_items` (
+                `id` int unsigned NOT NULL AUTO_INCREMENT,
+                `note_id` int unsigned NOT NULL,
+                `object_type` varchar(20) NOT NULL DEFAULT 'text',
+                `object_id` int unsigned NOT NULL DEFAULT 0,
+                `object_label` text NOT NULL,
+                PRIMARY KEY (`id`),
+                KEY `note_id` (`note_id`),
+                KEY `snapshot_asset` (`object_type`, `object_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        ];
+        foreach ($queries as $query) {
+            if (!$DB->queryOrDie($query, 'Create departmentassets post-inventory notes schema')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Non-destructive schema migration for Draft scope exclusions.
      */
     public static function installScopeSchema()
