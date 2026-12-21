@@ -10,7 +10,7 @@ Module bổ sung quy trình kiểm kê tài sản cho GLPI 10.0.x. Module hoạt
 - Lưu người thực hiện và thời điểm lưu gần nhất của từng Sheet.
 - Xác nhận Sheet, khóa Sheet đã xác nhận và chốt đợt khi tất cả Sheet đã hoàn tất.
 - Rà soát phạm vi trước khi tạo snapshot; hỗ trợ loại trừ và khôi phục tài sản hoặc Entity trong giai đoạn Nháp.
-- Ghi nhận tài sản phát hiện ngoài snapshot và tạo công việc xử lý sau kiểm kê.
+- Ghi nhận nội bộ sau kiểm kê (BM-09), gắn với đợt kiểm kê và có thể liên kết nhiều tài sản snapshot hoặc đối tượng nhập tự do.
 - Xem báo cáo, in từ trình duyệt và xuất dữ liệu CSV UTF-8.
 
 ## Mô hình dữ liệu
@@ -24,10 +24,12 @@ Module sử dụng các bảng riêng để lưu hồ sơ kiểm kê:
 | `inventory_assets` | Snapshot tài sản, gồm Entity, người sử dụng, vị trí, serial và dữ liệu JSON |
 | `inventory_relations` | Quan hệ máy tính – thiết bị ngoại vi lấy từ GLPI |
 | `inventory_results` | Kết quả kiểm tra và ghi chú |
-| `inventory_discoveries` | Tài sản phát hiện ngoài danh sách snapshot |
+| `inventory_discoveries` | Dữ liệu phát hiện ngoài snapshot theo thiết kế cũ; giữ nguyên trong DB nhưng không còn hiển thị/tạo mới qua BM-09 |
 | `inventory_documents` | Liên kết hồ sơ kiểm kê với Documents của GLPI |
 | `inventory_approvals` | Thông tin xác nhận |
-| `inventory_actions` | Công việc xử lý chênh lệch |
+| `inventory_actions` | Dữ liệu công việc BM-09 cũ; được giữ lại để bảo toàn lịch sử, không còn dùng cho ghi nhận mới |
+| `inventory_notes` | Nội dung ghi nhận quản lý sau kiểm kê, gắn với một đợt kiểm kê |
+| `note_items` | Nhiều đối tượng liên quan của mỗi ghi nhận: tài sản snapshot hoặc nhãn text tự do |
 | `inventory_logs` | Nhật ký thao tác |
 | `inventory_exclusions`, `inventory_sheet_exclusions` | Phạm vi tài sản/Sheet bị loại trừ trong giai đoạn Nháp |
 
@@ -40,13 +42,16 @@ Module sử dụng các bảng riêng để lưu hồ sơ kiểm kê:
 5. Người kiểm kê cập nhật kết quả Có/Không và ghi chú, sau đó lưu Sheet.
 6. Người có thẩm quyền xác nhận Sheet. Sheet đã xác nhận sẽ khóa việc cập nhật; khi cần, người quản lý có quyền phù hợp có thể mở khóa khi đợt vẫn còn mở.
 7. Chốt đợt khi có ít nhất một Sheet và tất cả Sheet đều đã được xác nhận.
-8. Sau khi chốt, sử dụng chức năng xử lý sau kiểm kê để ghi nhận tài sản phát hiện thêm và giao công việc xử lý chênh lệch.
+8. Sau khi chốt, người quản lý sử dụng BM-09 để ghi chú các vấn đề, nhận xét hoặc nội dung cần lưu tâm. BM-09 không giao việc, không quản lý tiến độ và không làm thay đổi Snapshot/BM-08. Công việc cần thực hiện, chỉ đạo, trao đổi và kết quả xử lý được quản lý bằng GLPI Ticket hoặc quy trình nghiệp vụ phù hợp.
 
 ## Nguyên tắc dữ liệu và an toàn
 
 - Snapshot là bản chụp tại thời điểm tạo; không tự đồng bộ khi tài sản GLPI thay đổi sau đó.
 - Sau khi tạo snapshot, danh sách tài sản, Entity và quan hệ thuộc snapshot không được tự ý thay đổi.
-- Tài sản phát hiện ngoài danh sách được lưu riêng trong module; không tự động tạo tài sản GLPI.
+- BM-09 chỉ cho phép liên kết tài sản thuộc snapshot của chính đợt kiểm kê; các đối tượng khác (phòng ban, người dùng, vị trí hoặc mô tả tự do) được lưu nguyên văn dạng text.
+- Tài sản được liên kết bằng ID bản ghi trong snapshot, không phụ thuộc ID/tình trạng hiện tại của tài sản GLPI.
+- Mỗi ghi nhận BM-09 thuộc một đợt kiểm kê và có thể liên kết nhiều tài sản snapshot cùng nhiều dòng text tự do.
+- Quyền tạo BM-09 cấp cho profile Trưởng phòng, Head-Manager và Super-Admin; người tạo là người duy nhất được sửa/xóa ghi nhận của mình. Mọi thao tác vẫn chịu phạm vi Entity GLPI.
 - Các thao tác loại trừ trong giai đoạn Nháp chỉ thay đổi phạm vi kiểm kê, không sửa hoặc xóa tài sản GLPI.
 - Module không thay đổi quyền Documents của GLPI. Tài liệu liên kết tiếp tục chịu sự kiểm soát quyền truy cập của GLPI.
 - Chốt đợt sẽ khóa dữ liệu kiểm kê để tra cứu; hồ sơ lịch sử được giữ lại.
@@ -75,7 +80,7 @@ Từ phiên bản 1.0.21:
 
 ## Quyền truy cập
 
-Module kế thừa cơ chế phân quyền và phạm vi Entity của GLPI. Người dùng chỉ thao tác trên các Entity mà tài khoản của họ được phép truy cập. Các thao tác quản trị đợt, tạo snapshot, phân công/xác nhận và chốt đợt yêu cầu quyền quản trị phù hợp theo cấu hình của module và GLPI.
+Module dùng quyền riêng kết hợp phạm vi Entity của GLPI. Quyền tạo ghi nhận BM-09 được cấp cho Trưởng phòng, Head-Manager và Super-Admin. Mỗi ghi nhận chỉ người tạo được sửa hoặc xóa; người có quyền xem trong phạm vi Entity được phép có thể xem ghi nhận. Các thao tác quản trị đợt, tạo snapshot, xác nhận và chốt đợt tiếp tục dùng các quyền kiểm kê hiện có.
 
 ---
 

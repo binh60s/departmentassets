@@ -16,6 +16,7 @@ class PluginDepartmentassetsPermission
     const RIGHT_DELETE  = DELETE;
     const RIGHT_CONFIRM = 128;
     const RIGHT_UNLOCK  = 256;
+    const RIGHT_NOTE_CREATE = 512;
 
     public static function getRightsDefinition()
     {
@@ -26,6 +27,7 @@ class PluginDepartmentassetsPermission
             self::RIGHT_DELETE  => 'Xóa đợt kiểm kê và Snapshot',
             self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
             self::RIGHT_UNLOCK  => 'Mở khóa Sheet đã xác nhận',
+            self::RIGHT_NOTE_CREATE => 'Tạo ghi nhận sau kiểm kê (BM-09)',
         ];
     }
 
@@ -71,6 +73,18 @@ class PluginDepartmentassetsPermission
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
+    public static function canCreatePostInventoryNote($entitiesId, $hasAccessibleSheet = false)
+    {
+        return self::hasRight(self::RIGHT_NOTE_CREATE)
+            && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
+    }
+
+    public static function canEditOwnPostInventoryNote($createdBy, $entitiesId, $hasAccessibleSheet = false)
+    {
+        return (int) $createdBy === (int) Session::getLoginUserID()
+            && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
+    }
+
     /**
      * Register the right in GLPI and initialize sensible defaults once.
      * Existing user-configured rights are never overwritten on plugin updates.
@@ -96,7 +110,8 @@ class PluginDepartmentassetsPermission
                 | self::RIGHT_MANAGE
                 | self::RIGHT_DELETE
                 | self::RIGHT_CONFIRM
-                | self::RIGHT_UNLOCK;
+                | self::RIGHT_UNLOCK
+                | self::RIGHT_NOTE_CREATE;
 
             // Super-admin profiles are identified by GLPI's own profile UPDATE right.
             foreach ($DB->request([
@@ -125,7 +140,7 @@ class PluginDepartmentassetsPermission
                 if ($name === 'head-manager') {
                     $rights = $allRights;
                 } elseif ($name === 'trưởng phòng') {
-                    $rights = self::RIGHT_VIEW | self::RIGHT_CONFIRM;
+                    $rights = self::RIGHT_VIEW | self::RIGHT_CONFIRM | self::RIGHT_NOTE_CREATE;
                 }
 
                 if ($rights !== null) {
@@ -142,6 +157,47 @@ class PluginDepartmentassetsPermission
                 'FROM' => 'glpi_profiles',
             ]) as $profile) {
                 ProfileRight::fillProfileRights((int) $profile['id']);
+            }
+        }
+
+        // Existing profiles keep their configured rights; only add the BM-09
+        // create bit to the agreed operational roles and GLPI Super-Admins.
+        foreach ($DB->request([
+            'SELECT' => ['id', 'name'],
+            'FROM' => 'glpi_profiles',
+        ]) as $profile) {
+            $profileName = mb_strtolower(trim((string) $profile['name']), 'UTF-8');
+            if ($profileName === 'head-manager' || $profileName === 'trưởng phòng') {
+                $current = $DB->request([
+                    'SELECT' => ['rights'],
+                    'FROM' => 'glpi_profilerights',
+                    'WHERE' => ['profiles_id' => (int) $profile['id'], 'name' => $rightName],
+                    'LIMIT' => 1,
+                ])->current();
+                if ($current) {
+                    $DB->update('glpi_profilerights', [
+                        'rights' => ((int) $current['rights']) | self::RIGHT_NOTE_CREATE,
+                    ], ['profiles_id' => (int) $profile['id'], 'name' => $rightName]);
+                }
+            }
+        }
+
+        foreach ($DB->request([
+            'SELECT' => ['profiles_id'],
+            'DISTINCT' => true,
+            'FROM' => 'glpi_profilerights',
+            'WHERE' => ['name' => 'profile', 'rights' => ['&', UPDATE]],
+        ]) as $row) {
+            $current = $DB->request([
+                'SELECT' => ['rights'],
+                'FROM' => 'glpi_profilerights',
+                'WHERE' => ['profiles_id' => (int) $row['profiles_id'], 'name' => $rightName],
+                'LIMIT' => 1,
+            ])->current();
+            if ($current) {
+                $DB->update('glpi_profilerights', [
+                    'rights' => ((int) $current['rights']) | self::RIGHT_NOTE_CREATE,
+                ], ['profiles_id' => (int) $row['profiles_id'], 'name' => $rightName]);
             }
         }
 
