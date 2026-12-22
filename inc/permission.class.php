@@ -79,10 +79,36 @@ class PluginDepartmentassetsPermission
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
     }
 
-    public static function canEditOwnPostInventoryNote($createdBy, $entitiesId, $hasAccessibleSheet = false)
+    public static function canEditOwnPostInventoryNote($ownerId, $entitiesId, $hasAccessibleSheet = false)
     {
-        return (int) $createdBy === (int) Session::getLoginUserID()
+        return (int) $ownerId === (int) Session::getLoginUserID()
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
+    }
+
+    /**
+     * BM-08 Part II is editable only while the user is operating in the
+     * dedicated "Head manager" Entity. This is an Entity check, not a profile check.
+     */
+    public static function canManageBm08PartTwo($inventoryEntitiesId, $hasAccessibleSheet = false)
+    {
+        global $DB;
+
+        $activeEntityId = (int) ($_SESSION['glpiactive_entity'] ?? -1);
+        if ($activeEntityId <= 0
+            || !(Session::haveAccessToEntity((int) $inventoryEntitiesId) || (bool) $hasAccessibleSheet)) {
+            return false;
+        }
+
+        $entity = $DB->request([
+            'SELECT' => ['id', 'name'],
+            'FROM' => 'glpi_entities',
+            'WHERE' => ['id' => $activeEntityId],
+            'LIMIT' => 1,
+        ])->current();
+
+        $name = mb_strtolower(trim((string) ($entity['name'] ?? '')), 'UTF-8');
+        $normalized = preg_replace('/[\\s_-]+/u', '', $name);
+        return $normalized === 'headmanager';
     }
 
     /**
