@@ -661,12 +661,16 @@ class PluginDepartmentassetsInventory
                 `id` int unsigned NOT NULL AUTO_INCREMENT,
                 `inventories_id` int unsigned NOT NULL,
                 `note_text` text NOT NULL,
+                `record_type` varchar(30) NOT NULL DEFAULT 'department_opinion',
+                `bm08_inventory_id` int unsigned DEFAULT NULL,
                 `created_by` int unsigned NOT NULL DEFAULT 0,
                 `date_creation` datetime DEFAULT NULL,
                 `updated_by` int unsigned NOT NULL DEFAULT 0,
                 `date_mod` datetime DEFAULT NULL,
                 PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_bm08_inventory` (`bm08_inventory_id`),
                 KEY `inventory_notes` (`inventories_id`, `date_creation`),
+                KEY `record_type` (`inventories_id`, `record_type`),
                 KEY `created_by` (`created_by`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
             "CREATE TABLE IF NOT EXISTS `glpi_plugin_departmentassets_note_items` (
@@ -682,6 +686,26 @@ class PluginDepartmentassetsInventory
         ];
         foreach ($queries as $query) {
             if (!$DB->queryOrDie($query, 'Create departmentassets post-inventory notes schema')) {
+                return false;
+            }
+        }
+
+        // Upgrade existing notes in place. Legacy records become department opinions;
+        // keep old creator columns for compatibility, but updated_by is the owner/editor.
+        $notesTable = 'glpi_plugin_departmentassets_inventory_notes';
+        if (!$DB->fieldExists($notesTable, 'record_type')) {
+            if (!$DB->queryOrDie(
+                "ALTER TABLE `$notesTable` ADD `record_type` varchar(30) NOT NULL DEFAULT 'department_opinion' AFTER `note_text`",
+                'Add inventory note type'
+            )) {
+                return false;
+            }
+        }
+        if (!$DB->fieldExists($notesTable, 'bm08_inventory_id')) {
+            if (!$DB->queryOrDie(
+                "ALTER TABLE `$notesTable` ADD `bm08_inventory_id` int unsigned DEFAULT NULL, ADD UNIQUE KEY `uniq_bm08_inventory` (`bm08_inventory_id`)",
+                'Add unique BM-08 report reference'
+            )) {
                 return false;
             }
         }
