@@ -87,11 +87,16 @@ if (!$canAccessInventory) {
     Html::displayNotFoundError();
     exit;
 }
-if (empty($inventory['snapshot_at']) || !in_array($inventory['status'], ['open', 'closed'], true)) {
-    Html::displayErrorAndDie('Chức năng Ghi chú - Xử lý khác (BM-09) chỉ khả dụng sau khi có snapshot.');
+if (empty($inventory['snapshot_at']) || !in_array($inventory['status'], ['open', 'closed', 'locked'], true)) {
+    Html::displayErrorAndDie('Chức năng ghi nhận chỉ khả dụng sau khi có snapshot.');
 }
 
-$canAddNote = PluginDepartmentassetsPermission::canCreatePostInventoryNote(
+$canEditData = in_array($inventory['status'], ['open', 'closed'], true);
+$canAddNote = $canEditData && PluginDepartmentassetsPermission::canCreatePostInventoryNote(
+    (int) $inventory['entities_id'],
+    !empty($accessibleSheets)
+);
+$canEditBm08 = $canEditData && PluginDepartmentassetsPermission::canManageBm08PartTwo(
     (int) $inventory['entities_id'],
     !empty($accessibleSheets)
 );
@@ -176,9 +181,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $now = date('Y-m-d H:i:s');
         $operation = '';
 
-        if (isset($_POST['create_note'])) {
+        if (isset($_POST['save_bm08_part2'])) {
+            if (!$canEditBm08) {
+                throw new RuntimeException('Chỉ người đang thuộc Entity Head manager được biên tập nội dung BM-08 Part II.');
+            }
+            $content = trim((string) ($_POST['bm08_part2'] ?? ''));
+            if (mb_strlen($content, 'UTF-8') > 20000) {
+                throw new RuntimeException('Nội dung BM-08 Part II không được vượt quá 20.000 ký tự.');
+            }
+            $existing = $DB->request([
+                'SELECT' => ['id'],
+                'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
+                'WHERE' => ['bm08_inventory_id' => $inventoryId, 'record_type' => 'bm08_part2'],
+                'LIMIT' => 1,
+            ])->current();
+            if ($existing) {
+                if (!$DB->update('glpi_plugin_departmentassets_inventory_notes', [
+                    'note_text' => $content,
+                    'updated_by' => $currentUserId,
+                    'date_mod' => $now,
+                ], ['id' => (int) $existing['id'], 'record_type' => 'bm08_part2', 'bm08_inventory_id' => $inventoryId])) {
+                    throw new RuntimeException('Không cập nhật được nội dung BM-08 Part II: ' . $DB->error());
+                }
+            } else {
+                if (!$DB->insert('glpi_plugin_departmentassets_inventory_notes', [
+                    'inventories_id' => $inventoryId,
+                    'note_text' => $content,
+                    'record_type' => 'bm08_part2',
+                    'bm08_inventory_id' => $inventoryId,
+                    'updated_by' => $currentUserId,
+                    'date_mod' => $now,
+                ])) {
+                    throw new RuntimeException('Không lưu được nội dung BM-08 Part II: ' . $DB->error());
+                }
+            }
+            $operation = 'bm08_saved';
+        } elseif (isset($_POST['create_note'])) {
             if (!$canAddNote) {
-                throw new RuntimeException('Bạn không có quyền tạo ghi chú BM-09.');
+                throw new RuntimeException('Bạn không có quyền tạo ý kiến phòng ban.');
             }
             $noteText = trim((string) ($_POST['note_text'] ?? ''));
             if (mb_strlen($noteText, 'UTF-8') > 6000) {
@@ -230,8 +270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$DB->insert('glpi_plugin_departmentassets_inventory_notes', [
                 'inventories_id' => $inventoryId,
                 'note_text' => $noteText,
-                'created_by' => $currentUserId,
-                'date_creation' => $now,
+                'record_type' => 'department_opinion',
                 'updated_by' => $currentUserId,
                 'date_mod' => $now,
             ])) {
@@ -293,13 +332,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (isset($_POST['update_note'])) {
             $noteId = (int) ($_POST['note_id'] ?? 0);
             $note = $DB->request([
-                'SELECT' => ['id', 'created_by'],
+                'SELECT' => ['id', 'updated_by', 'record_type'],
                 'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
-            if (!$note || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
-                (int) ($note['created_by'] ?? 0),
+            if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
+                (int) ($note['updated_by'] ?? 0),
                 (int) $inventory['entities_id'],
                 !empty($accessibleSheets)
             )) {
@@ -413,7 +452,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
-            if (!$note || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
+            if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
                 (int) ($note['created_by'] ?? 0),
                 (int) $inventory['entities_id'],
                 !empty($accessibleSheets)
@@ -450,9 +489,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if (isset($_GET['note'])) {
     $labels = [
-        'created' => 'Đã tạo ghi chú BM-09.',
-        'updated' => 'Đã cập nhật ghi chú BM-09.',
-        'deleted' => 'Đã xóa ghi chú BM-09.',
+        'created' => 'Đã tạo ý kiến phòng ban.',
+        'updated' => 'Đã cập nhật ý kiến phòng ban.',
+        'deleted' => 'Đã xóa ý kiến phòng ban.',
+        'bm08_saved' => 'Đã lưu nội dung BM-08 Part II.',
     ];
     $message = $labels[(string) $_GET['note']] ?? '';
     if ($message !== '') {
@@ -462,11 +502,17 @@ if (isset($_GET['note'])) {
 
 $notes = [];
 $noteItems = [];
-foreach ($DB->request([
-    'SELECT' => ['id', 'note_text', 'created_by', 'date_creation', 'updated_by', 'date_mod'],
+$bm08PartTwo = $DB->request([
+    'SELECT' => ['id', 'note_text', 'updated_by', 'date_mod'],
     'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
-    'WHERE' => ['inventories_id' => $inventoryId],
-    'ORDER' => 'date_creation DESC, id DESC',
+    'WHERE' => ['inventories_id' => $inventoryId, 'record_type' => 'bm08_part2'],
+    'LIMIT' => 1,
+])->current();
+foreach ($DB->request([
+    'SELECT' => ['id', 'note_text', 'updated_by', 'date_mod'],
+    'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
+    'WHERE' => ['inventories_id' => $inventoryId, 'record_type' => 'department_opinion'],
+    'ORDER' => 'date_mod DESC, id DESC',
 ]) as $note) {
     $notes[(int) $note['id']] = $note;
 }
@@ -497,28 +543,28 @@ foreach ($DB->request([
 }
 
 $baseUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/';
-Html::header('Ghi chú - Xử lý khác (BM-09)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
+Html::header('Ghi nhận và xử lý (BM-08)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
 echo "<div class='container-fluid'>";
 echo "<div class='d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3'>";
-echo "<div><h2>Ghi chú - Xử lý khác (BM-09)</h2><div class='text-muted'>" . plugin_departmentassets_post_escape($inventory['code']) . " · " . plugin_departmentassets_post_escape($inventory['name']) . "</div></div>";
-echo "<div class='d-flex gap-2'><button class='btn btn-outline-secondary' type='button' onclick='window.print()'>In BM-09</button><a class='btn btn-outline-primary' href='" . plugin_departmentassets_post_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='" . plugin_departmentassets_post_escape($baseUrl . 'inventory.php?id=' . $inventoryId) . "'>Quay lại đợt</a></div></div>";
+echo "<div><h2>Ghi nhận và xử lý (BM-08)</h2><div class='text-muted'>" . plugin_departmentassets_post_escape($inventory['code']) . " · " . plugin_departmentassets_post_escape($inventory['name']) . "</div></div>";
+echo "<div class='d-flex gap-2'><button class='btn btn-outline-secondary' type='button' onclick='window.print()'>In BM-08</button><a class='btn btn-outline-primary' href='" . plugin_departmentassets_post_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='" . plugin_departmentassets_post_escape($baseUrl . 'inventory.php?id=' . $inventoryId) . "'>Quay lại đợt</a></div></div>";
 
 if ($message !== '') {
     echo "<div class='alert alert-" . plugin_departmentassets_post_escape($messageType) . "'>" . plugin_departmentassets_post_escape($message) . "</div>";
 }
-echo "<div class='alert alert-info'>Có thể ghi chú ngay trong quá trình kiểm kê sau khi đã tạo snapshot. Snapshot và BM-08 không thay đổi. BM-09 chỉ lưu ghi chú, không tạo hoặc giao công việc.</div>";
+echo "<div class='alert alert-info'>Ý kiến phòng ban được ghi nhận trong quá trình kiểm kê. Ban kiểm kê sử dụng các ý kiến này để biên tập nội dung BM-08 Part II. Khi đợt ở trạng thái Đã lập Báo cáo kiểm kê BM-08, toàn bộ nội dung được khóa.</div>";
 
 echo "<div class='row g-3 mb-3'>";
-foreach ([['Tài sản trong phạm vi xem', count($assets)], ['Đã tìm thấy', $presentCount], ['Không tìm thấy', $absentCount], ['Ghi chú BM-09', count($notes)]] as $metric) {
+foreach ([['Tài sản trong phạm vi xem', count($assets)], ['Đã tìm thấy', $presentCount], ['Không tìm thấy', $absentCount], ['Ý kiến phòng ban', count($notes)]] as $metric) {
     echo "<div class='col-6 col-xl-3'><div class='card h-100'><div class='card-body'><div class='text-muted'>" . plugin_departmentassets_post_escape($metric[0]) . "</div><div class='fs-4 fw-semibold'>" . (int) $metric[1] . "</div></div></div></div>";
 }
 echo "</div>";
 
 if ($canAddNote) {
-    echo "<div class='card mb-3'><div class='card-header'><strong>Thêm ghi chú</strong></div><div class='card-body'>";
+    echo "<div class='card mb-3'><div class='card-header'><strong>A. Ý kiến phòng ban</strong></div><div class='card-body'>";
     echo "<form method='post' class='post-note-form'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo Html::hidden('inventory_id', ['value' => $inventoryId]);
-    echo "<div class='mb-3'><label class='form-label'>Nội dung ghi chú (không bắt buộc)</label><textarea class='form-control' name='note_text' rows='3' maxlength='6000' placeholder='Nhập nội dung ghi chú nếu cần...'></textarea></div>";
+    echo "<div class='mb-3'><label class='form-label'>Nội dung ý kiến (không bắt buộc)</label><textarea class='form-control' name='note_text' rows='3' maxlength='6000' placeholder='Nhập ý kiến hoặc vấn đề cần ghi nhận...'></textarea></div>";
     echo "<div class='row g-3'><div class='col-lg-7'><label class='form-label'>Chọn tài sản trong snapshot (có thể chọn nhiều)</label>";
     echo "<input type='search' class='form-control form-control-sm mb-2' data-asset-filter placeholder='Tìm theo tên, mã tài sản hoặc serial...'>";
     echo "<select class='form-select' name='asset_ids[]' multiple size='9' data-asset-select aria-label='Chọn nhiều tài sản trong snapshot'>";
@@ -533,26 +579,26 @@ if ($canAddNote) {
                 echo "<option value='" . (int) $entityId . "'>" . plugin_departmentassets_post_escape($entityLabel) . "</option>";
             }
             echo "</select><label class='form-label'>Đối tượng khác (nhập tự do, không bắt buộc)</label><textarea class='form-control' name='object_text' rows='3' placeholder='Mỗi dòng một đối tượng nếu cần...'></textarea></div></div>";
-    echo "<button class='btn btn-primary mt-3' name='create_note' value='1'>LƯU</button></form></div></div>";
+    echo "<button class='btn btn-primary mt-3' name='create_note' value='1'>LƯU Ý KIẾN</button></form></div></div>";
 } else {
-    echo "<div class='alert alert-secondary'>Tài khoản hiện tại có quyền xem nhưng chưa được cấp quyền tạo ghi chú BM-09.</div>";
+    echo "<div class='alert alert-secondary'>Tài khoản hiện tại chưa được cấp quyền tạo ý kiến phòng ban.</div>";
 }
 
-echo "<div class='card mb-3'><div class='card-header'><strong>Danh sách Ghi chú - Xử lý khác (BM-09)</strong><span class='text-muted ms-2'>" . count($notes) . " ghi chú</span></div><div class='card-body'>";
+echo "<div class='card mb-3'><div class='card-header'><strong>Danh sách ý kiến phòng ban</strong><span class='text-muted ms-2'>" . count($notes) . " ý kiến</span></div><div class='card-body'>";
 if (!$notes) {
-    echo "<div class='text-muted'>Chưa có ghi chú.</div>";
+    echo "<div class='text-muted'>Chưa có ý kiến phòng ban.</div>";
 } else {
     foreach ($notes as $noteId => $note) {
         $isOwner = (int) $note['created_by'] === $currentUserId;
         $canEdit = PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
-            (int) $note['created_by'],
+            (int) $note['updated_by'],
             (int) $inventory['entities_id'],
             !empty($accessibleSheets)
         );
         echo "<article class='border rounded p-3 mb-3 post-note'>";
-        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ghi chú #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['created_by'])) . " · " . plugin_departmentassets_post_escape($note['date_creation']) . "</div></div>";
+        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ý kiến #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['updated_by'])) . " · " . plugin_departmentassets_post_escape($note['date_mod']) . "</div></div>";
         if ($canEdit) {
-            echo "<span class='badge text-bg-light'>Bạn là người tạo</span>";
+            echo "<span class='badge text-bg-light'>Bạn có thể chỉnh sửa ý kiến này</span>";
         }
         echo "</div>";
         echo "<div class='mt-3'>" . nl2br(plugin_departmentassets_post_escape($note['note_text'])) . "</div>";
@@ -582,7 +628,7 @@ if (!$notes) {
                     $freeLabels[] = (string) $item['object_label'];
                 }
             }
-            echo "<details class='mt-3'><summary class='btn btn-sm btn-outline-secondary d-inline-block'>Sửa ghi chú của tôi</summary>";
+            echo "<details class='mt-3'><summary class='btn btn-sm btn-outline-secondary d-inline-block'>Sửa ý kiến của tôi</summary>";
             echo "<form method='post' class='mt-3'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('inventory_id', ['value' => $inventoryId]);
             echo Html::hidden('note_id', ['value' => (int) $noteId]);
@@ -606,9 +652,29 @@ if (!$notes) {
             echo "<form method='post' onsubmit=\"return confirm('Xóa ghi chú này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('inventory_id', ['value' => $inventoryId]);
             echo Html::hidden('note_id', ['value' => (int) $noteId]);
-            echo "<button class='btn btn-outline-danger btn-sm' name='delete_note' value='1'>Xóa ghi chú</button></form></div>";
+            echo "<button class='btn btn-outline-danger btn-sm' name='delete_note' value='1'>Xóa ý kiến</button></form></div>";
         }
         echo "</article>";
+    }
+}
+echo "</div></div>";
+
+echo "<div class='card mb-3'><div class='card-header'><strong>B. Nội dung BM-08 Part II · Ghi nhận và xử lý</strong></div><div class='card-body'>";
+if ($bm08PartTwo) {
+    echo "<div class='text-muted mb-2'>Cập nhật lần cuối: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($bm08PartTwo['updated_by'])) . " · " . plugin_departmentassets_post_escape($bm08PartTwo['date_mod'] ?: '—') . "</div>";
+}
+if ($canEditBm08) {
+    echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
+    echo Html::hidden('inventory_id', ['value' => $inventoryId]);
+    echo "<label class='form-label'>Nội dung tổng hợp chính thức để báo cáo Giám đốc</label>";
+    echo "<textarea class='form-control' name='bm08_part2' rows='10' maxlength='20000' placeholder='Ban kiểm kê biên tập nội dung ghi nhận và xử lý tại đây...'>" . plugin_departmentassets_post_escape($bm08PartTwo['note_text'] ?? '') . "</textarea>";
+    echo "<button class='btn btn-primary mt-3' name='save_bm08_part2' value='1'>LƯU NỘI DUNG BM-08</button></form>";
+} else {
+    echo "<div>" . nl2br(plugin_departmentassets_post_escape($bm08PartTwo['note_text'] ?? 'Chưa có nội dung BM-08 Part II.')) . "</div>";
+    if (!$canEditData) {
+        echo "<div class='text-muted mt-2'>Đợt đã khóa; nội dung chỉ được xem và xuất báo cáo.</div>";
+    } else {
+        echo "<div class='text-muted mt-2'>Chỉ người đang thuộc Entity Head manager được biên tập nội dung này.</div>";
     }
 }
 echo "</div></div>";
