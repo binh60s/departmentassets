@@ -86,29 +86,13 @@ class PluginDepartmentassetsPermission
     }
 
     /**
-     * BM-08 Part II is editable only while the user is operating in the
-     * dedicated "Head manager" Entity. This is an Entity check, not a profile check.
+     * BM-08 Part II is managed by users with the plugin's inventory-management
+     * right (the existing Head-Manager profile), subject to inventory Entity access.
      */
     public static function canManageBm08PartTwo($inventoryEntitiesId, $hasAccessibleSheet = false)
     {
-        global $DB;
-
-        $activeEntityId = (int) ($_SESSION['glpiactive_entity'] ?? -1);
-        if ($activeEntityId <= 0
-            || !(Session::haveAccessToEntity((int) $inventoryEntitiesId) || (bool) $hasAccessibleSheet)) {
-            return false;
-        }
-
-        $entity = $DB->request([
-            'SELECT' => ['id', 'name'],
-            'FROM' => 'glpi_entities',
-            'WHERE' => ['id' => $activeEntityId],
-            'LIMIT' => 1,
-        ])->current();
-
-        $name = mb_strtolower(trim((string) ($entity['name'] ?? '')), 'UTF-8');
-        $normalized = preg_replace('/[\\s_-]+/u', '', $name);
-        return $normalized === 'headmanager';
+        return self::hasRight(self::RIGHT_MANAGE)
+            && (Session::haveAccessToEntity((int) $inventoryEntitiesId) || (bool) $hasAccessibleSheet);
     }
 
     /**
