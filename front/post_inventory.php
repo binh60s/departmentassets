@@ -181,41 +181,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $now = date('Y-m-d H:i:s');
         $operation = '';
 
-        if (isset($_POST['save_bm08_part2'])) {
+        if (isset($_POST['create_bm08_issue'])) {
             if (!$canEditBm08) {
-                throw new RuntimeException('Chỉ người đang thuộc Entity Head manager được biên tập nội dung BM-08 Part II.');
+                throw new RuntimeException('Bạn không có quyền biên tập BM-08 Part II hoặc đợt đã khóa.');
             }
-            $content = trim((string) ($_POST['bm08_part2'] ?? ''));
+            $content = trim((string) ($_POST['bm08_issue_text'] ?? ''));
+            if ($content === '') {
+                throw new RuntimeException('Vui lòng nhập nội dung vấn đề BM-08.');
+            }
             if (mb_strlen($content, 'UTF-8') > 20000) {
-                throw new RuntimeException('Nội dung BM-08 Part II không được vượt quá 20.000 ký tự.');
+                throw new RuntimeException('Nội dung mỗi vấn đề BM-08 không được vượt quá 20.000 ký tự.');
             }
-            $existing = $DB->request([
-                'SELECT' => ['id'],
-                'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
-                'WHERE' => ['bm08_inventory_id' => $inventoryId, 'record_type' => 'bm08_part2'],
-                'LIMIT' => 1,
-            ])->current();
-            if ($existing) {
-                if (!$DB->update('glpi_plugin_departmentassets_inventory_notes', [
-                    'note_text' => $content,
-                    'updated_by' => $currentUserId,
-                    'date_mod' => $now,
-                ], ['id' => (int) $existing['id'], 'record_type' => 'bm08_part2', 'bm08_inventory_id' => $inventoryId])) {
-                    throw new RuntimeException('Không cập nhật được nội dung BM-08 Part II: ' . $DB->error());
-                }
-            } else {
-                if (!$DB->insert('glpi_plugin_departmentassets_inventory_notes', [
-                    'inventories_id' => $inventoryId,
-                    'note_text' => $content,
-                    'record_type' => 'bm08_part2',
-                    'bm08_inventory_id' => $inventoryId,
-                    'updated_by' => $currentUserId,
-                    'date_mod' => $now,
-                ])) {
-                    throw new RuntimeException('Không lưu được nội dung BM-08 Part II: ' . $DB->error());
-                }
+            if (!$DB->insert('glpi_plugin_departmentassets_inventory_notes', [
+                'inventories_id' => $inventoryId,
+                'note_text' => $content,
+                'record_type' => 'bm08_part2',
+                'updated_by' => $currentUserId,
+                'date_mod' => $now,
+            ])) {
+                throw new RuntimeException('Không lưu được vấn đề BM-08: ' . $DB->error());
             }
-            $operation = 'bm08_saved';
+            $operation = 'bm08_created';
+        } elseif (isset($_POST['update_bm08_issue'])) {
+            if (!$canEditBm08) {
+                throw new RuntimeException('Bạn không có quyền biên tập BM-08 Part II hoặc đợt đã khóa.');
+            }
+            $issueId = (int) ($_POST['issue_id'] ?? 0);
+            $content = trim((string) ($_POST['bm08_issue_text'] ?? ''));
+            if ($issueId <= 0 || $content === '') {
+                throw new RuntimeException('Vấn đề BM-08 và nội dung không hợp lệ.');
+            }
+            if (mb_strlen($content, 'UTF-8') > 20000) {
+                throw new RuntimeException('Nội dung mỗi vấn đề BM-08 không được vượt quá 20.000 ký tự.');
+            }
+            $updated = $DB->update('glpi_plugin_departmentassets_inventory_notes', [
+                'note_text' => $content,
+                'updated_by' => $currentUserId,
+                'date_mod' => $now,
+            ], [
+                'id' => $issueId,
+                'inventories_id' => $inventoryId,
+                'record_type' => 'bm08_part2',
+            ]);
+            if (!$updated) {
+                throw new RuntimeException('Không cập nhật được vấn đề BM-08: ' . $DB->error());
+            }
+            $operation = 'bm08_updated';
+        } elseif (isset($_POST['delete_bm08_issue'])) {
+            if (!$canEditBm08) {
+                throw new RuntimeException('Bạn không có quyền biên tập BM-08 Part II hoặc đợt đã khóa.');
+            }
+            $issueId = (int) ($_POST['issue_id'] ?? 0);
+            if ($issueId <= 0 || !$DB->delete('glpi_plugin_departmentassets_inventory_notes', [
+                'id' => $issueId,
+                'inventories_id' => $inventoryId,
+                'record_type' => 'bm08_part2',
+            ])) {
+                throw new RuntimeException('Không xóa được vấn đề BM-08.');
+            }
+            $operation = 'bm08_deleted';
         } elseif (isset($_POST['create_note'])) {
             if (!$canAddNote) {
                 throw new RuntimeException('Bạn không có quyền tạo ý kiến phòng ban.');
@@ -447,13 +471,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (isset($_POST['delete_note'])) {
             $noteId = (int) ($_POST['note_id'] ?? 0);
             $note = $DB->request([
-                'SELECT' => ['id', 'created_by'],
+                'SELECT' => ['id', 'updated_by', 'record_type'],
                 'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
             if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
-                (int) ($note['created_by'] ?? 0),
+                (int) ($note['updated_by'] ?? 0),
                 (int) $inventory['entities_id'],
                 !empty($accessibleSheets)
             )) {
@@ -492,7 +516,9 @@ if (isset($_GET['note'])) {
         'created' => 'Đã tạo ý kiến phòng ban.',
         'updated' => 'Đã cập nhật ý kiến phòng ban.',
         'deleted' => 'Đã xóa ý kiến phòng ban.',
-        'bm08_saved' => 'Đã lưu nội dung BM-08 Part II.',
+        'bm08_created' => 'Đã thêm vấn đề vào BM-08 Part II.',
+        'bm08_updated' => 'Đã cập nhật vấn đề BM-08.',
+        'bm08_deleted' => 'Đã xóa vấn đề BM-08.',
     ];
     $message = $labels[(string) $_GET['note']] ?? '';
     if ($message !== '') {
@@ -502,14 +528,17 @@ if (isset($_GET['note'])) {
 
 $notes = [];
 $noteItems = [];
-$bm08PartTwo = $DB->request([
+$bm08Issues = [];
+foreach ($DB->request([
     'SELECT' => ['id', 'note_text', 'updated_by', 'date_mod'],
     'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
     'WHERE' => ['inventories_id' => $inventoryId, 'record_type' => 'bm08_part2'],
-    'LIMIT' => 1,
-])->current();
+    'ORDER' => 'id ASC',
+]) as $issue) {
+    $bm08Issues[(int) $issue['id']] = $issue;
+}
 foreach ($DB->request([
-    'SELECT' => ['id', 'note_text', 'updated_by', 'date_mod'],
+    'SELECT' => ['id', 'note_text', 'created_by', 'date_creation', 'updated_by', 'date_mod'],
     'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
     'WHERE' => ['inventories_id' => $inventoryId, 'record_type' => 'department_opinion'],
     'ORDER' => 'date_mod DESC, id DESC',
@@ -589,7 +618,6 @@ if (!$notes) {
     echo "<div class='text-muted'>Chưa có ý kiến phòng ban.</div>";
 } else {
     foreach ($notes as $noteId => $note) {
-        $isOwner = (int) $note['created_by'] === $currentUserId;
         $canEdit = PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
             (int) $note['updated_by'],
             (int) $inventory['entities_id'],
@@ -659,18 +687,38 @@ if (!$notes) {
 }
 echo "</div></div>";
 
-echo "<div class='card mb-3'><div class='card-header'><strong>B. Nội dung BM-08 Part II · Ghi nhận và xử lý</strong></div><div class='card-body'>";
-if ($bm08PartTwo) {
-    echo "<div class='text-muted mb-2'>Cập nhật lần cuối: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($bm08PartTwo['updated_by'])) . " · " . plugin_departmentassets_post_escape($bm08PartTwo['date_mod'] ?: '—') . "</div>";
-}
+echo "<div class='card mb-3'><div class='card-header'><strong>B. BM-08 Part II · Ghi nhận và xử lý</strong><span class='text-muted ms-2'>" . count($bm08Issues) . " vấn đề</span></div><div class='card-body'>";
+echo "<div class='text-muted mb-3'>Mỗi vấn đề được lưu riêng. Không cần liên kết tài sản, nhân viên hoặc phòng ban; Ban kiểm kê tự tổng hợp nội dung từ các ý kiến phòng ban.</div>";
 if ($canEditBm08) {
-    echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
+    echo "<form method='post' class='mb-4'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo Html::hidden('inventory_id', ['value' => $inventoryId]);
-    echo "<label class='form-label'>Nội dung tổng hợp chính thức để báo cáo Giám đốc</label>";
-    echo "<textarea class='form-control' name='bm08_part2' rows='10' maxlength='20000' placeholder='Ban kiểm kê biên tập nội dung ghi nhận và xử lý tại đây...'>" . plugin_departmentassets_post_escape($bm08PartTwo['note_text'] ?? '') . "</textarea>";
-    echo "<button class='btn btn-primary mt-3' name='save_bm08_part2' value='1'>LƯU NỘI DUNG BM-08</button></form>";
+    echo "<label class='form-label'>Thêm vấn đề mới</label>";
+    echo "<textarea class='form-control' name='bm08_issue_text' rows='4' maxlength='20000' required placeholder='Nhập một vấn đề cần ghi nhận và xử lý...'></textarea>";
+    echo "<button class='btn btn-primary mt-3' name='create_bm08_issue' value='1'>THÊM VẤN ĐỀ</button></form>";
+}
+if (!$bm08Issues) {
+    echo "<div class='text-muted'>Chưa có vấn đề nào trong BM-08 Part II.</div>";
 } else {
-    echo "<div>" . nl2br(plugin_departmentassets_post_escape($bm08PartTwo['note_text'] ?? 'Chưa có nội dung BM-08 Part II.')) . "</div>";
+    $issueNumber = 0;
+    foreach ($bm08Issues as $issueId => $issue) {
+        $issueNumber++;
+        echo "<article class='border rounded p-3 mb-3'>";
+        echo "<div class='d-flex justify-content-between align-items-center gap-2 flex-wrap'><strong>Vấn đề #" . $issueNumber . "</strong>";
+        echo "<span class='text-muted'>Cập nhật: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($issue['updated_by'])) . " · " . plugin_departmentassets_post_escape($issue['date_mod'] ?: '—') . "</span></div>";
+        if ($canEditBm08) {
+            echo "<form method='post' class='mt-3'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
+            echo Html::hidden('inventory_id', ['value' => $inventoryId]);
+            echo Html::hidden('issue_id', ['value' => (int) $issueId]);
+            echo "<textarea class='form-control' name='bm08_issue_text' rows='4' maxlength='20000' required>" . plugin_departmentassets_post_escape($issue['note_text']) . "</textarea>";
+            echo "<div class='d-flex gap-2 mt-2'><button class='btn btn-primary btn-sm' name='update_bm08_issue' value='1'>LƯU VẤN ĐỀ</button>";
+            echo "<button class='btn btn-outline-danger btn-sm' name='delete_bm08_issue' value='1' formnovalidate onclick=\"return confirm('Xóa vấn đề BM-08 này?');\">XÓA VẤN ĐỀ</button></div></form>";
+        } else {
+            echo "<div class='mt-3'>" . nl2br(plugin_departmentassets_post_escape($issue['note_text'])) . "</div>";
+        }
+        echo "</article>";
+    }
+}
+if (!$canEditBm08) {
     if (!$canEditData) {
         echo "<div class='text-muted mt-2'>Đợt đã khóa; nội dung chỉ được xem và xuất báo cáo.</div>";
     } else {
