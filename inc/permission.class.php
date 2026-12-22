@@ -27,7 +27,7 @@ class PluginDepartmentassetsPermission
             self::RIGHT_DELETE  => 'Xóa đợt kiểm kê và Snapshot',
             self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
             self::RIGHT_UNLOCK  => 'Mở khóa Sheet đã xác nhận',
-            self::RIGHT_NOTE_CREATE => 'Tạo ghi nhận sau kiểm kê (BM-09)',
+            self::RIGHT_NOTE_CREATE => 'Tạo ý kiến phòng ban sau kiểm kê',
         ];
     }
 
@@ -170,7 +170,7 @@ class PluginDepartmentassetsPermission
             }
         }
 
-        // Existing profiles keep their configured rights; only add the BM-09
+        // Existing profiles keep their configured rights; only add the department-opinion
         // create bit to the agreed operational roles and GLPI Super-Admins.
         foreach ($DB->request([
             'SELECT' => ['id', 'name'],
