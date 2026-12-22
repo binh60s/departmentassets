@@ -722,7 +722,7 @@ if (!$canEditBm08) {
     if (!$canEditData) {
         echo "<div class='text-muted mt-2'>Đợt đã khóa; nội dung chỉ được xem và xuất báo cáo.</div>";
     } else {
-        echo "<div class='text-muted mt-2'>Chỉ người đang thuộc Entity Head manager được biên tập nội dung này.</div>";
+        echo "<div class='text-muted mt-2'>Chỉ tài khoản có quyền quản lý đợt kiểm kê được biên tập nội dung này.</div>";
     }
 }
 echo "</div></div>";
