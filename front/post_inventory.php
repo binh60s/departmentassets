@@ -50,7 +50,7 @@ function plugin_departmentassets_post_asset_options($assets, $sheets, $selectedI
                 $label .= ' · ' . $asset['snapshot_serial'];
             }
             $selected = in_array((int) $assetId, $selectedIds, true) ? ' selected' : '';
-            echo "<option value='" . (int) $assetId . "' data-entity='" . plugin_departmentassets_post_escape($asset['entity_label'] ?? '') . "' data-location='" . plugin_departmentassets_post_escape($asset['location_label'] ?? '') . "'" . $selected . ">"
+            echo "<option value='" . (int) $assetId . "' data-entity='" . plugin_departmentassets_post_escape($asset['entity_label'] ?? '') . "' data-location='" . plugin_departmentassets_post_escape($asset['location_label'] ?? '') . "' data-location-id='" . (int) ($asset['snapshot_location_id'] ?? 0) . "'" . $selected . ">"
                 . plugin_departmentassets_post_escape($label) . "</option>";
         }
         echo "</optgroup>";
@@ -115,6 +115,7 @@ if ($accessibleSheets) {
         $asset['configuration'] = is_array($snapshot) ? (string) ($snapshot['configuration'] ?? '') : '';
         $asset['entity_label'] = plugin_departmentassets_post_sheet_label($accessibleSheets[(int) $asset['sheets_id']]['name'] ?? '—');
         $locationId = (int) ($snapshot['locations_id'] ?? 0);
+        $asset['snapshot_location_id'] = $locationId;
         $asset['location_label'] = $locationId > 0 ? Dropdown::getDropdownName('glpi_locations', $locationId) : '—';
         $asset['is_present'] = 0;
         $asset['note'] = '';
@@ -557,7 +558,7 @@ if (!$notes) {
         echo "<div class='mt-3'>" . nl2br(plugin_departmentassets_post_escape($note['note_text'])) . "</div>";
         $items = $noteItems[$noteId] ?? [];
         if ($items) {
-            echo "<div class='mt-3'><div class='small text-muted mb-1'>Đối tượng liên quan</div><ul class='mb-0'>";
+            echo "<div class='mt-3'><div class='text-muted mb-1'>Đối tượng liên quan</div><ul class='mb-0'>";
             foreach ($items as $item) {
                 $prefixes = ['asset' => 'Tài sản snapshot: ', 'user' => 'Nhân viên: ', 'entity' => 'Phòng ban liên quan: '];
                 $prefix = $prefixes[$item['object_type']] ?? '';
@@ -679,7 +680,7 @@ document.querySelectorAll('[data-asset-select]').forEach(function (select) {
             var row = document.createElement('div');
             row.className = 'text-muted';
             row.textContent = option.textContent + ' — Entity: ' + (option.getAttribute('data-entity') || '—')
-                + ' · Location: ' + (option.getAttribute('data-location') || '—');
+                + ' · Location (ID snapshot ' + (option.getAttribute('data-location-id') || '0') + '): ' + (option.getAttribute('data-location') || '—');
             info.appendChild(row);
         });
     }
