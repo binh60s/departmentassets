@@ -50,7 +50,7 @@ function plugin_departmentassets_post_asset_options($assets, $sheets, $selectedI
                 $label .= ' · ' . $asset['snapshot_serial'];
             }
             $selected = in_array((int) $assetId, $selectedIds, true) ? ' selected' : '';
-            echo "<option value='" . (int) $assetId . "'" . $selected . ">"
+            echo "<option value='" . (int) $assetId . "' data-entity='" . plugin_departmentassets_post_escape($asset['entity_label'] ?? '') . "' data-location='" . plugin_departmentassets_post_escape($asset['location_label'] ?? '') . "'" . $selected . ">"
                 . plugin_departmentassets_post_escape($label) . "</option>";
         }
         echo "</optgroup>";
@@ -87,8 +87,8 @@ if (!$canAccessInventory) {
     Html::displayNotFoundError();
     exit;
 }
-if ($inventory['status'] !== 'closed') {
-    Html::displayErrorAndDie('Ghi nhận sau kiểm kê chỉ khả dụng sau khi đợt đã được chốt.');
+if (empty($inventory['snapshot_at']) || !in_array($inventory['status'], ['open', 'closed'], true)) {
+    Html::displayErrorAndDie('Chức năng Ghi chú - Xử lý khác (BM-09) chỉ khả dụng sau khi có snapshot.');
 }
 
 $canAddNote = PluginDepartmentassetsPermission::canCreatePostInventoryNote(
@@ -113,6 +113,9 @@ if ($accessibleSheets) {
     ]) as $asset) {
         $snapshot = PluginDepartmentassetsInventory::decodeSnapshot($asset['snapshot_json'] ?? '');
         $asset['configuration'] = is_array($snapshot) ? (string) ($snapshot['configuration'] ?? '') : '';
+        $asset['entity_label'] = plugin_departmentassets_post_sheet_label($accessibleSheets[(int) $asset['sheets_id']]['name'] ?? '—');
+        $locationId = (int) ($snapshot['locations_id'] ?? 0);
+        $asset['location_label'] = $locationId > 0 ? Dropdown::getDropdownName('glpi_locations', $locationId) : '—';
         $asset['is_present'] = 0;
         $asset['note'] = '';
         $assets[(int) $asset['id']] = $asset;
@@ -133,6 +136,27 @@ if ($assetIds) {
     }
 }
 
+$users = [];
+foreach ($DB->request([
+    'SELECT' => ['id', 'name', 'realname', 'firstname'],
+    'FROM' => 'glpi_users',
+    'WHERE' => ['is_active' => 1],
+    'ORDER' => 'realname ASC, firstname ASC, name ASC',
+]) as $user) {
+    $userId = (int) $user['id'];
+    $userLabel = trim((string) $user['realname'] . ' ' . (string) $user['firstname']);
+    $users[$userId] = $userLabel !== '' ? $userLabel : (string) $user['name'];
+}
+$entityScope = getEntitiesRestrictCriteria('glpi_entities');
+$entities = [];
+foreach ($DB->request([
+    'SELECT' => ['id', 'name', 'completename'],
+    'FROM' => 'glpi_entities',
+    'WHERE' => $entityScope,
+    'ORDER' => 'completename ASC',
+]) as $entity) {
+    $entities[(int) $entity['id']] = (string) ($entity['completename'] ?: $entity['name']);
+}
 $presentCount = 0;
 $absentCount = 0;
 foreach ($assets as $asset) {
@@ -153,17 +177,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (isset($_POST['create_note'])) {
             if (!$canAddNote) {
-                throw new RuntimeException('Bạn không có quyền tạo ghi nhận BM-09.');
+                throw new RuntimeException('Bạn không có quyền tạo ghi chú BM-09.');
             }
             $noteText = trim((string) ($_POST['note_text'] ?? ''));
-            if ($noteText === '' || mb_strlen($noteText, 'UTF-8') > 6000) {
-                throw new RuntimeException('Nội dung ghi nhận phải có từ 1 đến 6.000 ký tự.');
+            if (mb_strlen($noteText, 'UTF-8') > 6000) {
+                throw new RuntimeException('Nội dung ghi chú không được vượt quá 6.000 ký tự.');
             }
 
             $assetIdsRequested = array_values(array_unique(array_filter(
                 array_map('intval', (array) ($_POST['asset_ids'] ?? [])),
                 function ($id) { return $id > 0; }
             )));
+            $userIdsRequested = array_values(array_unique(array_filter(
+                array_map('intval', (array) ($_POST['user_ids'] ?? [])),
+                function ($id) { return $id > 0; }
+            )));
+            $entityIdsRequested = array_values(array_unique(array_filter(
+                array_map('intval', (array) ($_POST['entity_ids'] ?? [])),
+                function ($id) { return $id > 0; }
+            )));
+            foreach ($userIdsRequested as $userId) {
+                if (!isset($users[$userId])) {
+                    throw new RuntimeException('Nhân viên được chọn không tồn tại hoặc không còn hoạt động.');
+                }
+            }
+            foreach ($entityIdsRequested as $entityId) {
+                if (!isset($entities[$entityId])) {
+                    throw new RuntimeException('Phòng ban được chọn nằm ngoài phạm vi Entity được phép truy cập.');
+                }
+            }
             $freeText = trim((string) ($_POST['object_text'] ?? ''));
             $freeObjects = [];
             if ($freeText !== '') {
@@ -209,6 +251,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Không lưu được tài sản liên quan: ' . $DB->error());
                 }
             }
+            foreach ($userIdsRequested as $userId) {
+                if (!$DB->insert('glpi_plugin_departmentassets_note_items', [
+                    'note_id' => $noteId,
+                    'object_type' => 'user',
+                    'object_id' => $userId,
+                    'object_label' => $users[$userId],
+                ])) {
+                    throw new RuntimeException('Không lưu được nhân viên liên quan: ' . $DB->error());
+                }
+            }
+            foreach ($entityIdsRequested as $entityId) {
+                if (!$DB->insert('glpi_plugin_departmentassets_note_items', [
+                    'note_id' => $noteId,
+                    'object_type' => 'entity',
+                    'object_id' => $entityId,
+                    'object_label' => $entities[$entityId],
+                ])) {
+                    throw new RuntimeException('Không lưu được phòng ban liên quan: ' . $DB->error());
+                }
+            }
             foreach ($freeObjects as $label) {
                 if (!$DB->insert('glpi_plugin_departmentassets_note_items', [
                     'note_id' => $noteId,
@@ -244,13 +306,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $noteText = trim((string) ($_POST['note_text'] ?? ''));
-            if ($noteText === '' || mb_strlen($noteText, 'UTF-8') > 6000) {
-                throw new RuntimeException('Nội dung ghi nhận phải có từ 1 đến 6.000 ký tự.');
+            if (mb_strlen($noteText, 'UTF-8') > 6000) {
+                throw new RuntimeException('Nội dung ghi chú không được vượt quá 6.000 ký tự.');
             }
             $assetIdsRequested = array_values(array_unique(array_filter(
                 array_map('intval', (array) ($_POST['asset_ids'] ?? [])),
                 function ($id) { return $id > 0; }
             )));
+            $userIdsRequested = array_values(array_unique(array_filter(
+                array_map('intval', (array) ($_POST['user_ids'] ?? [])),
+                function ($id) { return $id > 0; }
+            )));
+            $entityIdsRequested = array_values(array_unique(array_filter(
+                array_map('intval', (array) ($_POST['entity_ids'] ?? [])),
+                function ($id) { return $id > 0; }
+            )));
+            foreach ($userIdsRequested as $userId) {
+                if (!isset($users[$userId])) {
+                    throw new RuntimeException('Nhân viên được chọn không tồn tại hoặc không còn hoạt động.');
+                }
+            }
+            foreach ($entityIdsRequested as $entityId) {
+                if (!isset($entities[$entityId])) {
+                    throw new RuntimeException('Phòng ban được chọn nằm ngoài phạm vi Entity được phép truy cập.');
+                }
+            }
             $freeText = trim((string) ($_POST['object_text'] ?? ''));
             $freeObjects = [];
             if ($freeText !== '') {
@@ -288,6 +368,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'object_label' => $assets[$assetId]['snapshot_name'],
                 ])) {
                     throw new RuntimeException('Không lưu được tài sản liên quan: ' . $DB->error());
+                }
+            }
+            foreach ($userIdsRequested as $userId) {
+                if (!$DB->insert('glpi_plugin_departmentassets_note_items', [
+                    'note_id' => $noteId,
+                    'object_type' => 'user',
+                    'object_id' => $userId,
+                    'object_label' => $users[$userId],
+                ])) {
+                    throw new RuntimeException('Không lưu được nhân viên liên quan: ' . $DB->error());
+                }
+            }
+            foreach ($entityIdsRequested as $entityId) {
+                if (!$DB->insert('glpi_plugin_departmentassets_note_items', [
+                    'note_id' => $noteId,
+                    'object_type' => 'entity',
+                    'object_id' => $entityId,
+                    'object_label' => $entities[$entityId],
+                ])) {
+                    throw new RuntimeException('Không lưu được phòng ban liên quan: ' . $DB->error());
                 }
             }
             foreach ($freeObjects as $label) {
@@ -349,9 +449,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if (isset($_GET['note'])) {
     $labels = [
-        'created' => 'Đã tạo ghi nhận BM-09.',
-        'updated' => 'Đã cập nhật ghi nhận BM-09.',
-        'deleted' => 'Đã xóa ghi nhận BM-09.',
+        'created' => 'Đã tạo ghi chú BM-09.',
+        'updated' => 'Đã cập nhật ghi chú BM-09.',
+        'deleted' => 'Đã xóa ghi chú BM-09.',
     ];
     $message = $labels[(string) $_GET['note']] ?? '';
     if ($message !== '') {
@@ -396,42 +496,50 @@ foreach ($DB->request([
 }
 
 $baseUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/';
-Html::header('Ghi nhận sau kiểm kê', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
+Html::header('Ghi chú - Xử lý khác (BM-09)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
 echo "<div class='container-fluid'>";
 echo "<div class='d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3'>";
-echo "<div><h2>Ghi nhận sau kiểm kê (BM-09)</h2><div class='text-muted'>" . plugin_departmentassets_post_escape($inventory['code']) . " · " . plugin_departmentassets_post_escape($inventory['name']) . "</div></div>";
+echo "<div><h2>Ghi chú - Xử lý khác (BM-09)</h2><div class='text-muted'>" . plugin_departmentassets_post_escape($inventory['code']) . " · " . plugin_departmentassets_post_escape($inventory['name']) . "</div></div>";
 echo "<div class='d-flex gap-2'><button class='btn btn-outline-secondary' type='button' onclick='window.print()'>In BM-09</button><a class='btn btn-outline-primary' href='" . plugin_departmentassets_post_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='" . plugin_departmentassets_post_escape($baseUrl . 'inventory.php?id=' . $inventoryId) . "'>Quay lại đợt</a></div></div>";
 
 if ($message !== '') {
     echo "<div class='alert alert-" . plugin_departmentassets_post_escape($messageType) . "'>" . plugin_departmentassets_post_escape($message) . "</div>";
 }
-echo "<div class='alert alert-info'>Đợt đã chốt lúc " . plugin_departmentassets_post_escape($inventory['closed_at'] ?: '—') . ". Snapshot và BM-08 không thay đổi. BM-09 là ghi chú quản lý sau kiểm kê; nội dung này không tạo hoặc giao công việc.</div>";
+echo "<div class='alert alert-info'>Có thể ghi chú ngay trong quá trình kiểm kê sau khi đã tạo snapshot. Snapshot và BM-08 không thay đổi. BM-09 chỉ lưu ghi chú, không tạo hoặc giao công việc.</div>";
 
 echo "<div class='row g-3 mb-3'>";
-foreach ([['Tài sản trong phạm vi xem', count($assets)], ['Đã tìm thấy', $presentCount], ['Không tìm thấy', $absentCount], ['Ghi nhận BM-09', count($notes)]] as $metric) {
+foreach ([['Tài sản trong phạm vi xem', count($assets)], ['Đã tìm thấy', $presentCount], ['Không tìm thấy', $absentCount], ['Ghi chú BM-09', count($notes)]] as $metric) {
     echo "<div class='col-6 col-xl-3'><div class='card h-100'><div class='card-body'><div class='text-muted'>" . plugin_departmentassets_post_escape($metric[0]) . "</div><div class='fs-4 fw-semibold'>" . (int) $metric[1] . "</div></div></div></div>";
 }
 echo "</div>";
 
 if ($canAddNote) {
-    echo "<div class='card mb-3'><div class='card-header'><strong>Thêm ghi nhận</strong></div><div class='card-body'>";
+    echo "<div class='card mb-3'><div class='card-header'><strong>Thêm ghi chú</strong></div><div class='card-body'>";
     echo "<form method='post' class='post-note-form'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo Html::hidden('inventory_id', ['value' => $inventoryId]);
-    echo "<div class='mb-3'><label class='form-label'>Nội dung ghi nhận</label><textarea class='form-control' name='note_text' rows='3' maxlength='6000' required placeholder='Nhập nhận xét, vấn đề cần lưu ý hoặc nội dung cần xem xét sau kiểm kê...'></textarea></div>";
+    echo "<div class='mb-3'><label class='form-label'>Nội dung ghi chú (không bắt buộc)</label><textarea class='form-control' name='note_text' rows='3' maxlength='6000' placeholder='Nhập nội dung ghi chú nếu cần...'></textarea></div>";
     echo "<div class='row g-3'><div class='col-lg-7'><label class='form-label'>Chọn tài sản trong snapshot (có thể chọn nhiều)</label>";
     echo "<input type='search' class='form-control form-control-sm mb-2' data-asset-filter placeholder='Tìm theo tên, mã tài sản hoặc serial...'>";
     echo "<select class='form-select' name='asset_ids[]' multiple size='9' data-asset-select aria-label='Chọn nhiều tài sản trong snapshot'>";
     plugin_departmentassets_post_asset_options($assets, $accessibleSheets);
-    echo "</select><small class='form-text text-muted'>Danh sách được chia theo phòng ban (Sheet). Giữ Ctrl hoặc Shift để chọn nhiều tài sản.</small></div>";
-    echo "<div class='col-lg-5'><label class='form-label'>Đối tượng khác (nhập tự do)</label><textarea class='form-control' name='object_text' rows='5' placeholder=\"Mỗi dòng là một đối tượng, ví dụ:\\nPhòng Kế toán\\nNguyễn Văn A\\nBàn nhỏ góc cầu thang P. Kế toán\"></textarea><small class='form-text text-muted'>Không cần chọn từ danh mục GLPI. Có thể để trống.</small></div></div>";
-    echo "<button class='btn btn-primary mt-3' name='create_note' value='1'>LƯU GHI NHẬN</button></form></div></div>";
+    echo "</select><div class='text-muted'>Danh sách chia theo phòng ban (Sheet). Giữ Ctrl hoặc Shift để chọn nhiều tài sản.</div><div class='mt-2' data-asset-snapshot-info><div class='text-muted'>Entity và Location theo snapshot sẽ hiển thị khi chọn tài sản.</div></div></div>";
+    echo "<div class='col-lg-5'><label class='form-label'>Nhân viên liên quan (có thể chọn nhiều)</label><select class='form-select mb-3' name='user_ids[]' multiple size='5'>";
+            foreach ($users as $userId => $userLabel) {
+                echo "<option value='" . (int) $userId . "'>" . plugin_departmentassets_post_escape($userLabel) . "</option>";
+            }
+            echo "</select><label class='form-label'>Phòng ban liên quan khác (có thể chọn nhiều)</label><select class='form-select mb-3' name='entity_ids[]' multiple size='5'>";
+            foreach ($entities as $entityId => $entityLabel) {
+                echo "<option value='" . (int) $entityId . "'>" . plugin_departmentassets_post_escape($entityLabel) . "</option>";
+            }
+            echo "</select><label class='form-label'>Đối tượng khác (nhập tự do, không bắt buộc)</label><textarea class='form-control' name='object_text' rows='3' placeholder='Mỗi dòng một đối tượng nếu cần...'></textarea></div></div>";
+    echo "<button class='btn btn-primary mt-3' name='create_note' value='1'>LƯU</button></form></div></div>";
 } else {
     echo "<div class='alert alert-secondary'>Tài khoản hiện tại có quyền xem trong phạm vi Entity nhưng chưa được cấp quyền tạo ghi nhận BM-09.</div>";
 }
 
-echo "<div class='card mb-3'><div class='card-header'><strong>Danh sách ghi nhận BM-09</strong><span class='text-muted ms-2'>" . count($notes) . " ghi nhận</span></div><div class='card-body'>";
+echo "<div class='card mb-3'><div class='card-header'><strong>Danh sách Ghi chú - Xử lý khác (BM-09)</strong><span class='text-muted ms-2'>" . count($notes) . " ghi nhận</span></div><div class='card-body'>";
 if (!$notes) {
-    echo "<div class='text-muted'>Chưa có ghi nhận sau kiểm kê.</div>";
+    echo "<div class='text-muted'>Chưa có ghi chú.</div>";
 } else {
     foreach ($notes as $noteId => $note) {
         $isOwner = (int) $note['created_by'] === $currentUserId;
@@ -441,7 +549,7 @@ if (!$notes) {
             !empty($accessibleSheets)
         );
         echo "<article class='border rounded p-3 mb-3 post-note'>";
-        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ghi nhận #" . (int) $noteId . "</strong><div class='small text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['created_by'])) . " · " . plugin_departmentassets_post_escape($note['date_creation']) . "</div></div>";
+        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ghi nhận #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['created_by'])) . " · " . plugin_departmentassets_post_escape($note['date_creation']) . "</div></div>";
         if ($canEdit) {
             echo "<span class='badge text-bg-light'>Bạn là người tạo</span>";
         }
@@ -451,17 +559,24 @@ if (!$notes) {
         if ($items) {
             echo "<div class='mt-3'><div class='small text-muted mb-1'>Đối tượng liên quan</div><ul class='mb-0'>";
             foreach ($items as $item) {
-                $prefix = $item['object_type'] === 'asset' ? 'Tài sản snapshot: ' : '';
+                $prefixes = ['asset' => 'Tài sản snapshot: ', 'user' => 'Nhân viên: ', 'entity' => 'Phòng ban liên quan: '];
+                $prefix = $prefixes[$item['object_type']] ?? '';
                 echo "<li>" . plugin_departmentassets_post_escape($prefix . $item['object_label']) . "</li>";
             }
             echo "</ul></div>";
         }
         if ($canEdit) {
             $selectedAssets = [];
+            $selectedUsers = [];
+            $selectedEntities = [];
             $freeLabels = [];
             foreach ($items as $item) {
                 if ($item['object_type'] === 'asset') {
                     $selectedAssets[] = (int) $item['object_id'];
+                } elseif ($item['object_type'] === 'user') {
+                    $selectedUsers[] = (int) $item['object_id'];
+                } elseif ($item['object_type'] === 'entity') {
+                    $selectedEntities[] = (int) $item['object_id'];
                 } else {
                     $freeLabels[] = (string) $item['object_label'];
                 }
@@ -470,13 +585,23 @@ if (!$notes) {
             echo "<form method='post' class='mt-3'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('inventory_id', ['value' => $inventoryId]);
             echo Html::hidden('note_id', ['value' => (int) $noteId]);
-            echo "<div class='mb-2'><label class='form-label'>Nội dung ghi nhận</label><textarea class='form-control' name='note_text' rows='3' maxlength='6000' required>" . plugin_departmentassets_post_escape($note['note_text']) . "</textarea></div>";
+            echo "<div class='mb-2'><label class='form-label'>Nội dung ghi chú (không bắt buộc)</label><textarea class='form-control' name='note_text' rows='3' maxlength='6000'>" . plugin_departmentassets_post_escape($note['note_text']) . "</textarea></div>";
             echo "<div class='row g-3'><div class='col-lg-7'><label class='form-label'>Tài sản snapshot liên quan</label>";
             echo "<input type='search' class='form-control form-control-sm mb-2' data-asset-filter placeholder='Tìm tài sản...'>";
             echo "<select class='form-select' name='asset_ids[]' multiple size='8' data-asset-select>";
             plugin_departmentassets_post_asset_options($assets, $accessibleSheets, $selectedAssets);
-            echo "</select></div><div class='col-lg-5'><label class='form-label'>Đối tượng nhập tự do (mỗi dòng một mục)</label><textarea class='form-control' name='object_text' rows='5'>" . plugin_departmentassets_post_escape(implode("\n", $freeLabels)) . "</textarea></div></div>";
-            echo "<div class='d-flex gap-2 mt-3'><button class='btn btn-primary btn-sm' name='update_note' value='1'>Lưu thay đổi</button></form>";
+            echo "</select><div class='text-muted'>Entity và Location theo snapshot, chỉ đọc.</div><div class='mt-2' data-asset-snapshot-info></div></div><div class='col-lg-5'><label class='form-label'>Nhân viên liên quan (có thể chọn nhiều)</label><select class='form-select mb-3' name='user_ids[]' multiple size='5'>";
+            foreach ($users as $userId => $userLabel) {
+                $selected = in_array((int) $userId, $selectedUsers, true) ? ' selected' : '';
+                echo "<option value='" . (int) $userId . "'" . $selected . ">" . plugin_departmentassets_post_escape($userLabel) . "</option>";
+            }
+            echo "</select><label class='form-label'>Phòng ban liên quan khác (có thể chọn nhiều)</label><select class='form-select mb-3' name='entity_ids[]' multiple size='5'>";
+            foreach ($entities as $entityId => $entityLabel) {
+                $selected = in_array((int) $entityId, $selectedEntities, true) ? ' selected' : '';
+                echo "<option value='" . (int) $entityId . "'" . $selected . ">" . plugin_departmentassets_post_escape($entityLabel) . "</option>";
+            }
+            echo "</select><label class='form-label'>Đối tượng khác (nhập tự do)</label><textarea class='form-control' name='object_text' rows='3'>" . plugin_departmentassets_post_escape(implode("\n", $freeLabels)) . "</textarea></div></div>";
+            echo "<div class='d-flex gap-2 mt-3'><button class='btn btn-primary btn-sm' name='update_note' value='1'>Lưu</button></form>";
             echo "<form method='post' onsubmit=\"return confirm('Xóa ghi nhận này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('inventory_id', ['value' => $inventoryId]);
             echo Html::hidden('note_id', ['value' => (int) $noteId]);
@@ -539,6 +664,28 @@ echo <<<'HTML'
 }
 </style>
 <script>
+document.querySelectorAll('[data-asset-select]').forEach(function (select) {
+    var form = select.closest('form');
+    var info = form ? form.querySelector('[data-asset-snapshot-info]') : null;
+    if (!info) return;
+    function renderSnapshotInfo() {
+        var selected = Array.prototype.filter.call(select.options, function (option) { return option.selected; });
+        info.innerHTML = '';
+        if (!selected.length) {
+            info.textContent = 'Chưa chọn tài sản.';
+            return;
+        }
+        selected.forEach(function (option) {
+            var row = document.createElement('div');
+            row.className = 'text-muted';
+            row.textContent = option.textContent + ' — Entity: ' + (option.getAttribute('data-entity') || '—')
+                + ' · Location: ' + (option.getAttribute('data-location') || '—');
+            info.appendChild(row);
+        });
+    }
+    select.addEventListener('change', renderSnapshotInfo);
+    renderSnapshotInfo();
+});
 document.querySelectorAll('[data-asset-filter]').forEach(function (filter) {
     var form = filter.closest('form');
     var select = form ? form.querySelector('[data-asset-select]') : null;

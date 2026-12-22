@@ -304,7 +304,7 @@ echo "<div class='d-flex align-items-center justify-content-between flex-wrap ga
 echo "<div><h2>Chi tiết đợt kiểm kê</h2><div class='text-muted'>" . plugin_departmentassets_detail_escape($inventory['code']) . "</div></div>";
 echo "<div class='d-flex gap-2'>";
 if ($inventory['status'] === 'closed') {
-    echo "<a class='btn btn-outline-success' href='" . plugin_departmentassets_detail_escape($baseUrl . 'post_inventory.php?id=' . $inventoryId) . "'>Ghi nhận sau kiểm kê (BM-09)</a>";
+    echo "<a class='btn btn-outline-success' href='" . plugin_departmentassets_detail_escape($baseUrl . 'post_inventory.php?id=' . $inventoryId) . "'>Ghi chú - Xử lý khác (BM-09)</a>";
 }
 if ($inventory['status'] === 'draft' && $canManage
     && (int) ($_SESSION['glpiactive_entity'] ?? -1) === (int) $inventory['entities_id']) {
