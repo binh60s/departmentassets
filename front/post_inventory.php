@@ -298,11 +298,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'updated_by' => $currentUserId,
                 'date_mod' => $now,
             ])) {
-                throw new RuntimeException('Không tạo được ghi nhận BM-09: ' . $DB->error());
+                throw new RuntimeException('Không tạo được ý kiến phòng ban: ' . $DB->error());
             }
             $noteId = (int) $DB->insertId();
             if ($noteId <= 0) {
-                throw new RuntimeException('Không lấy được ID ghi nhận BM-09.');
+                throw new RuntimeException('Không lấy được ID ý kiến phòng ban.');
             }
 
             foreach ($assetIdsRequested as $assetId) {
@@ -348,9 +348,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!PluginDepartmentassetsInventory::log(
                 $inventoryId,
                 'post_note_created',
-                'Tạo ghi nhận BM-09 #' . $noteId . ' (' . count($assetIdsRequested) . ' tài sản, ' . count($freeObjects) . ' đối tượng nhập tự do).'
+                'Tạo ý kiến phòng ban #' . $noteId . ' (' . count($assetIdsRequested) . ' tài sản, ' . count($freeObjects) . ' đối tượng nhập tự do).'
             )) {
-                throw new RuntimeException('Không ghi được nhật ký tạo BM-09.');
+                throw new RuntimeException('Không ghi được nhật ký tạo ý kiến phòng ban.');
             }
             $operation = 'created';
         } elseif (isset($_POST['update_note'])) {
@@ -464,8 +464,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Không lưu được đối tượng nhập tự do: ' . $DB->error());
                 }
             }
-            if (!PluginDepartmentassetsInventory::log($inventoryId, 'post_note_updated', 'Cập nhật ghi nhận BM-09 #' . $noteId . '.')) {
-                throw new RuntimeException('Không ghi được nhật ký cập nhật BM-09.');
+            if (!PluginDepartmentassetsInventory::log($inventoryId, 'post_note_updated', 'Cập nhật ý kiến phòng ban #' . $noteId . '.')) {
+                throw new RuntimeException('Không ghi được nhật ký cập nhật ý kiến phòng ban.');
             }
             $operation = 'updated';
         } elseif (isset($_POST['delete_note'])) {
@@ -483,19 +483,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             )) {
                 throw new RuntimeException('Chỉ người tạo ghi nhận mới được xóa ghi nhận này.');
             }
-            if (!PluginDepartmentassetsInventory::log($inventoryId, 'post_note_deleted', 'Xóa ghi nhận BM-09 #' . $noteId . '.')) {
-                throw new RuntimeException('Không ghi được nhật ký xóa BM-09.');
+            if (!PluginDepartmentassetsInventory::log($inventoryId, 'post_note_deleted', 'Xóa ý kiến phòng ban #' . $noteId . '.')) {
+                throw new RuntimeException('Không ghi được nhật ký xóa ý kiến phòng ban.');
             }
             if (!$DB->delete('glpi_plugin_departmentassets_note_items', ['note_id' => $noteId])
                 || !$DB->delete('glpi_plugin_departmentassets_inventory_notes', [
                     'id' => $noteId,
                     'inventories_id' => $inventoryId,
                 ])) {
-                throw new RuntimeException('Không xóa được ghi nhận BM-09: ' . $DB->error());
+                throw new RuntimeException('Không xóa được ý kiến phòng ban: ' . $DB->error());
             }
             $operation = 'deleted';
         } else {
-            throw new RuntimeException('Không nhận diện được thao tác BM-09.');
+            throw new RuntimeException('Không nhận diện được thao tác ý kiến phòng ban.');
         }
 
         $DB->commit();
