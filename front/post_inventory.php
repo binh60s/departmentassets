@@ -535,10 +535,10 @@ if ($canAddNote) {
             echo "</select><label class='form-label'>Đối tượng khác (nhập tự do, không bắt buộc)</label><textarea class='form-control' name='object_text' rows='3' placeholder='Mỗi dòng một đối tượng nếu cần...'></textarea></div></div>";
     echo "<button class='btn btn-primary mt-3' name='create_note' value='1'>LƯU</button></form></div></div>";
 } else {
-    echo "<div class='alert alert-secondary'>Tài khoản hiện tại có quyền xem trong phạm vi Entity nhưng chưa được cấp quyền tạo ghi nhận BM-09.</div>";
+    echo "<div class='alert alert-secondary'>Tài khoản hiện tại có quyền xem nhưng chưa được cấp quyền tạo ghi chú BM-09.</div>";
 }
 
-echo "<div class='card mb-3'><div class='card-header'><strong>Danh sách Ghi chú - Xử lý khác (BM-09)</strong><span class='text-muted ms-2'>" . count($notes) . " ghi nhận</span></div><div class='card-body'>";
+echo "<div class='card mb-3'><div class='card-header'><strong>Danh sách Ghi chú - Xử lý khác (BM-09)</strong><span class='text-muted ms-2'>" . count($notes) . " ghi chú</span></div><div class='card-body'>";
 if (!$notes) {
     echo "<div class='text-muted'>Chưa có ghi chú.</div>";
 } else {
@@ -550,7 +550,7 @@ if (!$notes) {
             !empty($accessibleSheets)
         );
         echo "<article class='border rounded p-3 mb-3 post-note'>";
-        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ghi nhận #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['created_by'])) . " · " . plugin_departmentassets_post_escape($note['date_creation']) . "</div></div>";
+        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ghi chú #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['created_by'])) . " · " . plugin_departmentassets_post_escape($note['date_creation']) . "</div></div>";
         if ($canEdit) {
             echo "<span class='badge text-bg-light'>Bạn là người tạo</span>";
         }
@@ -582,7 +582,7 @@ if (!$notes) {
                     $freeLabels[] = (string) $item['object_label'];
                 }
             }
-            echo "<details class='mt-3'><summary class='btn btn-sm btn-outline-secondary d-inline-block'>Sửa ghi nhận của tôi</summary>";
+            echo "<details class='mt-3'><summary class='btn btn-sm btn-outline-secondary d-inline-block'>Sửa ghi chú của tôi</summary>";
             echo "<form method='post' class='mt-3'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('inventory_id', ['value' => $inventoryId]);
             echo Html::hidden('note_id', ['value' => (int) $noteId]);
@@ -603,10 +603,10 @@ if (!$notes) {
             }
             echo "</select><label class='form-label'>Đối tượng khác (nhập tự do)</label><textarea class='form-control' name='object_text' rows='3'>" . plugin_departmentassets_post_escape(implode("\n", $freeLabels)) . "</textarea></div></div>";
             echo "<div class='d-flex gap-2 mt-3'><button class='btn btn-primary btn-sm' name='update_note' value='1'>Lưu</button></form>";
-            echo "<form method='post' onsubmit=\"return confirm('Xóa ghi nhận này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
+            echo "<form method='post' onsubmit=\"return confirm('Xóa ghi chú này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('inventory_id', ['value' => $inventoryId]);
             echo Html::hidden('note_id', ['value' => (int) $noteId]);
-            echo "<button class='btn btn-outline-danger btn-sm' name='delete_note' value='1'>Xóa ghi nhận</button></form></div>";
+            echo "<button class='btn btn-outline-danger btn-sm' name='delete_note' value='1'>Xóa ghi chú</button></form></div>";
         }
         echo "</article>";
     }
