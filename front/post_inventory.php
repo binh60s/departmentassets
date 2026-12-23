@@ -1,5 +1,6 @@
 <?php
 include('../../../inc/includes.php');
+require_once __DIR__ . '/../inc/asset.class.php';
 require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 Session::checkCentralAccess();
@@ -809,7 +810,12 @@ echo plugin_departmentassets_post_asset_table_rows($assets, $snapshotRelations, 
     $itemType = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
     $html = "<td>" . plugin_departmentassets_post_escape($itemType) . "</td>";
     $html .= "<td>" . plugin_departmentassets_post_escape($sheetName) . "</td>";
-    $html .= "<td><strong>" . plugin_departmentassets_post_escape($asset['snapshot_name']) . "</strong></td>";
+    $assetUrl = PluginDepartmentassetsAsset::getAssetUrl($asset['itemtype'], $asset['items_id']);
+    $assetName = plugin_departmentassets_post_escape($asset['snapshot_name']);
+    $assetNameHtml = $assetUrl !== ''
+        ? "<a href='" . htmlspecialchars($assetUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>" . $assetName . "</a>"
+        : $assetName;
+    $html .= "<td><strong>" . $assetNameHtml . "</strong></td>";
     $html .= "<td>" . nl2br(plugin_departmentassets_post_escape($asset['configuration'] ?: '—')) . "</td>";
     $html .= "<td>" . plugin_departmentassets_post_escape($asset['snapshot_serial'] ?: '—') . "</td>";
     $html .= "<td>" . plugin_departmentassets_post_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
