@@ -197,6 +197,7 @@ if ($DB->tableExists('glpi_computers_items')) {
     foreach ($DB->request([
         'SELECT' => ['itemtype', 'items_id'],
         'FROM' => 'glpi_computers_items',
+        'WHERE' => ['is_deleted' => 0],
     ]) as $globalLink) {
         $allLinkedAssetKeys[$globalLink['itemtype'] . ':' . (int) $globalLink['items_id']] = true;
     }
