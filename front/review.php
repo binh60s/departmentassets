@@ -229,11 +229,11 @@ foreach ($computerNodes as $computerId => $node) {
         $differentEntity = (int) $computer['entities_id'] !== (int) $linked['entities_id'];
         $reviewStatus = $differentEntity
             ? (($computerExcluded || $linkedExcluded) ? 'Khác Entity – đã loại trừ ít nhất một phía' : 'Khác Entity – cần xử lý')
-            : (($computerExcluded || $linkedExcluded) ? 'Cùng Entity – có tài sản bị loại trừ' : 'Cùng Entity');
+            : (($computerExcluded || $linkedExcluded) ? 'Cùng Entity – có tài sản bị loại trừ' : '');
         echo "<div class='scope-tree-leaf'><span>" . plugin_departmentassets_review_escape($linked['itemtype']) . " (#" . (int) $linked['id'] . ") - " . plugin_departmentassets_review_escape($linked['name']) . "</span>"
             . " <span class='text-muted'>· " . plugin_departmentassets_review_escape(plugin_departmentassets_review_entity_leaf($linked['entities_id'])) . "</span>"
             . ($linkedExcluded ? " <span class='badge bg-secondary'>Loại trừ</span>" : "")
-            . " <span class='text-muted'>· " . plugin_departmentassets_review_escape($reviewStatus) . "</span></div>";
+            . ($reviewStatus !== '' ? " <span class='text-muted'>· " . plugin_departmentassets_review_escape($reviewStatus) . "</span>" : "") . "</div>";
     }
     echo "</details>";
 }
