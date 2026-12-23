@@ -421,6 +421,7 @@ class PluginDepartmentassetsInventory
                 foreach ($DB->request([
                     'SELECT' => ['computers_id', 'itemtype', 'items_id'],
                     'FROM' => 'glpi_computers_items',
+                    'WHERE' => ['is_deleted' => 0],
                 ]) as $link) {
                     $computerKey = 'Computer:' . (int) $link['computers_id'];
                     $linkedType = (string) $link['itemtype'];
@@ -844,6 +845,7 @@ class PluginDepartmentassetsInventory
             foreach ($DB->request([
                 'SELECT' => ['computers_id', 'itemtype', 'items_id'],
                 'FROM' => 'glpi_computers_items',
+                'WHERE' => ['is_deleted' => 0],
             ]) as $link) {
                 $computerKey = 'Computer:' . (int) $link['computers_id'];
                 $linkedKey = (string) $link['itemtype'] . ':' . (int) $link['items_id'];
