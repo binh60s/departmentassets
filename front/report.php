@@ -26,6 +26,64 @@ function plugin_departmentassets_report_user($id)
     return (int) $id > 0 ? getUserName((int) $id) : '—';
 }
 
+
+function plugin_departmentassets_report_asset_tree($assets, $relations, $renderAsset)
+{
+    $byKey = [];
+    $computers = [];
+    foreach ($assets as $assetId => $asset) {
+        $key = (string) $asset['itemtype'] . ':' . (int) $asset['items_id'];
+        $byKey[$key] = $assetId;
+        if ((string) $asset['itemtype'] === 'Computer') {
+            $computers[(int) $asset['items_id']] = ['asset_id' => $assetId, 'children' => []];
+        }
+    }
+    $linked = [];
+    foreach ($relations as $relation) {
+        $computerId = (int) $relation['computers_id'];
+        $key = (string) $relation['linked_itemtype'] . ':' . (int) $relation['linked_items_id'];
+        if (isset($computers[$computerId], $byKey[$key])) {
+            $childId = $byKey[$key];
+            $computers[$computerId]['children'][] = $childId;
+            $linked[$childId] = true;
+        }
+    }
+    $html = '';
+    foreach ($computers as $computerId => $node) {
+        $computer = $assets[$node['asset_id']];
+        $label = (string) ($computer['entity_label'] ?? $computer['sheet_label'] ?? '—');
+        $html .= "<details class=\"departmentassets-asset-tree-node\"><summary><strong>"
+            . htmlspecialchars((string) $computer['snapshot_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . " - " . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . "</strong> <span class=\"text-muted\">(#" . (int) $computer['items_id'] . ") · "
+            . count($node['children']) . " thiết bị liên kết</span></summary><div class=\"departmentassets-asset-tree-children\">";
+        $html .= $renderAsset($computer);
+        foreach ($node['children'] as $childId) {
+            $html .= "<div class=\"departmentassets-asset-tree-child\">" . $renderAsset($assets[$childId]) . "</div>";
+        }
+        $html .= "</div></details>";
+    }
+    $unlinked = [];
+    $other = [];
+    $peripheralTypes = ['Peripheral', 'Monitor', 'Printer', 'Phone', 'NetworkEquipment', 'PDU', 'Rack', 'Enclosure', 'Passivedcequipment'];
+    foreach ($assets as $assetId => $asset) {
+        if ((string) $asset['itemtype'] === 'Computer' || isset($linked[$assetId])) continue;
+        if (in_array((string) $asset['itemtype'], $peripheralTypes, true)) $unlinked[] = $asset;
+        else $other[] = $asset;
+    }
+    if ($unlinked) {
+        $html .= "<details class=\"departmentassets-asset-tree-node\"><summary><strong>Thiết bị ngoại vi chưa có liên kết máy tính</strong> <span class=\"text-muted\">(" . count($unlinked) . ")</span></summary><div class=\"departmentassets-asset-tree-children\">";
+        foreach ($unlinked as $asset) $html .= "<div class=\"departmentassets-asset-tree-child\">" . $renderAsset($asset) . "</div>";
+        $html .= "</div></details>";
+    }
+    if ($other) {
+        $html .= "<details class=\"departmentassets-asset-tree-node\"><summary><strong>Các tài sản khác</strong> <span class=\"text-muted\">(" . count($other) . ")</span></summary><div class=\"departmentassets-asset-tree-children\">";
+        foreach ($other as $asset) $html .= "<div class=\"departmentassets-asset-tree-child\">" . $renderAsset($asset) . "</div>";
+        $html .= "</div></details>";
+    }
+    return $html !== '' ? $html : "<div class=\"text-muted p-3\">Không có tài sản trong phạm vi được phép xem.</div>";
+}
+
 function plugin_departmentassets_report_csv_value($value)
 {
     // Dropdown::getDropdownName() may return HTML entities such as &#62;.
@@ -155,6 +213,23 @@ foreach ($assets as &$asset) {
     $asset['ownership'] = $ownershipLabels[$ownership] ?? $ownershipLabels['unknown'];
 }
 unset($asset);
+
+$snapshotRelations = [];
+if ($DB->tableExists('glpi_plugin_departmentassets_inventory_relations')) {
+    foreach ($DB->request([
+        'SELECT' => ['computers_id', 'linked_itemtype', 'linked_items_id'],
+        'FROM' => 'glpi_plugin_departmentassets_inventory_relations',
+        'WHERE' => ['inventories_id' => $inventoryId],
+    ]) as $relation) {
+        $snapshotRelations[] = $relation;
+    }
+}
+foreach ($assets as &$treeAsset) {
+    $treeAsset['entity_label'] = plugin_departmentassets_report_entity_label(
+        Dropdown::getDropdownName('glpi_entities', (int) $treeAsset['asset_entities_id'])
+    );
+}
+unset($treeAsset);
 
 $totalAssets = count($assets);
 $totalPresent = 0;
@@ -345,28 +420,21 @@ foreach ($sheets as $sheet) {
 }
 echo "</tbody></table></div></div>";
 
-echo "<div class='card'><div class='card-header'><strong>BM-07 · Biên bản kiểm kê chi tiết theo phòng ban</strong><span class='text-muted ms-2'>" . $totalAssets . " tài sản</span></div><div class='table-responsive departmentassets-bm07-table'><table class='table table-striped table-hover mb-0' style='min-width:1580px;'><thead><tr><th>Sheet</th><th>Loại</th><th>Tên tài sản</th><th>Cấu hình/Thông số</th><th>Serial</th><th>Mã tài sản (ezBook)</th><th>Entity</th><th>Vị trí</th><th>Sở hữu</th><th>Người sử dụng</th><th>Kết quả</th><th>Ghi chú</th></tr></thead><tbody>";
-foreach ($assets as $asset) {
-    $sheet = $sheets[(int) $asset['sheets_id']];
+echo "<div class='card'><div class='card-header'><strong>BM-07 · Biên bản kiểm kê chi tiết theo phòng ban</strong><span class='text-muted ms-2'>" . $totalAssets . " tài sản</span></div><div class='card-body departmentassets-asset-tree'>";
+echo plugin_departmentassets_report_asset_tree($assets, $snapshotRelations, function ($asset) {
     $location = (int) $asset['locations_id'] > 0 ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '—';
-    $assetEntity = Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']);
-    echo "<tr><td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_entity_label($sheet['name'])) . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape($asset['itemtype']) . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape($asset['snapshot_name']) . "</td>";
-    echo "<td>" . nl2br(plugin_departmentassets_report_escape($asset['configuration'] ?: '—')) . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape($asset['snapshot_serial'] ?: '—') . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_entity_label($assetEntity)) . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape($location) . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape($asset['ownership']) . "</td>";
-    echo "<td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_user($asset['users_id'])) . "</td>";
-    echo "<td>" . ((int) $asset['is_present'] === 1 ? 'Có' : 'Không') . "</td>";
-    echo "<td>" . nl2br(plugin_departmentassets_report_escape($asset['note'] ?: '—')) . "</td></tr>";
-}
-if (!$assets) {
-    echo "<tr><td colspan='12' class='text-center text-muted py-4'>Không có dữ liệu tài sản.</td></tr>";
-}
-echo "</tbody></table></div></div>";
+    return "<div class='departmentassets-asset-tree-item'><strong>"
+        . plugin_departmentassets_report_escape($asset['itemtype'] . ' (#' . (int) $asset['items_id'] . ') - ' . $asset['snapshot_name']) . "</strong>"
+        . "<div class='text-muted'>Entity: " . plugin_departmentassets_report_escape($asset['entity_label']) . " · Vị trí: " . plugin_departmentassets_report_escape($location) . "</div>"
+        . "<div>Cấu hình/Thông số: " . nl2br(plugin_departmentassets_report_escape($asset['configuration'] ?: '—')) . "</div>"
+        . "<div>Serial: " . plugin_departmentassets_report_escape($asset['snapshot_serial'] ?: '—')
+        . " · Mã tài sản: " . plugin_departmentassets_report_escape($asset['snapshot_otherserial'] ?: '—') . "</div>"
+        . "<div>Sở hữu: " . plugin_departmentassets_report_escape($asset['ownership'])
+        . " · Người sử dụng: " . plugin_departmentassets_report_escape(plugin_departmentassets_report_user($asset['users_id'])) . "</div>"
+        . "<div>Kết quả: " . ((int) $asset['is_present'] === 1 ? 'Có' : 'Không')
+        . " · Ghi chú: " . nl2br(plugin_departmentassets_report_escape($asset['note'] ?: '—')) . "</div></div>";
+});
+echo "</div></div>";
 
 echo "<div class='row mt-4 text-center' style='break-inside:avoid;'>";
 echo "<div class='col-md-4'><strong>Người lập / kiểm kê</strong><div style='height:90px;'></div><span>Họ tên, chữ ký</span></div>";
@@ -400,7 +468,7 @@ echo <<<'HTML'
     }
     table { font-size: 9pt !important; }
 }
-</style>
+ .departmentassets-asset-tree-node { border-bottom: 1px solid var(--bs-border-color, #ddd); padding: .35rem 0; }\n.departmentassets-asset-tree-node > summary { cursor: pointer; padding: .45rem .25rem; }\n.departmentassets-asset-tree-children { padding: .5rem 0 .5rem 1.5rem; border-left: 2px solid var(--bs-border-color, #ddd); margin-left: .65rem; }\n.departmentassets-asset-tree-child { padding: .35rem 0 .35rem .75rem; }\n.departmentassets-asset-tree-item { padding: .25rem 0; }\n</style>
 HTML;
 
 echo "<div class='departmentassets-page-bottom-spacing' aria-hidden='true'><br><br><br><br></div>";
