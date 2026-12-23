@@ -1,0 +1,29 @@
+/* Excel-like column resizing for all departmentassets tables. */
+.departmentassets-column-resize-handle {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    user-select: none;
+    touch-action: none;
+    z-index: 5;
+}
+.departmentassets-column-resizing,
+.departmentassets-column-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+table[data-departmentassets-resizable="1"] th {
+    position: relative;
+}
+table[data-departmentassets-resizable="1"] th .departmentassets-column-resize-handle:hover {
+    background: rgba(13, 110, 253, .35);
+}
+.departmentassets-asset-link {
+    text-decoration: none;
+}
+.departmentassets-asset-link:hover {
+    text-decoration: underline;
+}
