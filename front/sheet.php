@@ -14,6 +14,52 @@ function plugin_departmentassets_sheet_escape($value)
 }
 
 
+function plugin_departmentassets_sheet_asset_table_rows($assets, $relations, $renderAsset)
+{
+    $byKey = [];
+    $computers = [];
+    foreach ($assets as $assetId => $asset) {
+        $byKey[(string) $asset['itemtype'] . ':' . (int) $asset['items_id']] = (int) $assetId;
+        if ((string) $asset['itemtype'] === 'Computer') $computers[(int) $asset['items_id']] = ['asset_id' => (int) $assetId, 'children' => []];
+    }
+    $linked = [];
+    foreach ($relations as $relation) {
+        $computerId = (int) $relation['computers_id'];
+        $key = (string) $relation['linked_itemtype'] . ':' . (int) $relation['linked_items_id'];
+        if (isset($computers[$computerId], $byKey[$key])) {
+            $childId = $byKey[$key];
+            if (!in_array($childId, $computers[$computerId]['children'], true)) $computers[$computerId]['children'][] = $childId;
+            $linked[$childId] = true;
+        }
+    }
+    $rows = [];
+    foreach ($computers as $node) {
+        $rows[] = ['asset_id' => $node['asset_id'], 'parent' => '', 'children' => count($node['children'])];
+        foreach ($node['children'] as $childId) $rows[] = ['asset_id' => $childId, 'parent' => 'asset-' . $node['asset_id'], 'children' => 0];
+    }
+    foreach ($assets as $assetId => $asset) {
+        if ((string) $asset['itemtype'] !== 'Computer' && !isset($linked[(int) $assetId])) $rows[] = ['asset_id' => (int) $assetId, 'parent' => '', 'children' => 0];
+    }
+    $html = '<tbody>';
+    if (!$rows) return $html . '<tr><td colspan="11" class="text-center text-muted py-4">Sheet chưa có tài sản snapshot.</td></tr></tbody>';
+    $index = 0;
+    foreach ($rows as $row) {
+        $index++;
+        $assetId = (int) $row['asset_id'];
+        $isChild = $row['parent'] !== '';
+        $hasChildren = (int) $row['children'] > 0;
+        $key = 'asset-' . $assetId;
+        $html .= '<tr class="sheet-asset-row' . ($isChild ? ' departmentassets-tree-child-row' : '') . '"' .
+            ($isChild ? ' data-tree-parent="' . htmlspecialchars($row['parent'], ENT_QUOTES, 'UTF-8') . '" hidden' : '') .
+            ($hasChildren ? ' id="' . $key . '"' : '') . '>';
+        $html .= '<td class="sheet-row-number">';
+        if ($hasChildren) $html .= '<button type="button" class="departmentassets-tree-toggle" data-tree-toggle="' . $key . '" aria-expanded="false" aria-label="Mở thiết bị liên kết">▼</button> ';
+        elseif ($isChild) $html .= '<span class="departmentassets-tree-indent">↳</span> ';
+        $html .= $index . '</td>' . $renderAsset($assets[$assetId]) . '</tr>';
+    }
+    return $html . '</tbody>';
+}
+
 function plugin_departmentassets_sheet_entity_label($value)
 {
     $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -66,6 +112,16 @@ foreach ($DB->request([
     $snapshot = PluginDepartmentassetsInventory::decodeSnapshot($asset['snapshot_json'] ?? '');
     $asset['configuration'] = is_array($snapshot) ? (string) ($snapshot['configuration'] ?? '') : '';
     $assets[(int) $asset['id']] = $asset;
+}
+$snapshotRelations = [];
+if ($DB->tableExists('glpi_plugin_departmentassets_inventory_relations')) {
+    foreach ($DB->request([
+        'SELECT' => ['computers_id', 'linked_itemtype', 'linked_items_id'],
+        'FROM' => 'glpi_plugin_departmentassets_inventory_relations',
+        'WHERE' => ['inventories_id' => $inventoryId],
+    ]) as $relation) {
+        $snapshotRelations[] = $relation;
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sheet_confirm'])) {
@@ -468,6 +524,9 @@ if ($isEditable && $assets) {
     echo Html::hidden('sheet_id', ['value' => $sheetId]);
 }
 echo "<style>
+.departmentassets-tree-toggle { border: 0; background: transparent; padding: 0 2px; cursor: pointer; color: inherit; font-weight: 700; }
+.departmentassets-tree-indent { display: inline-block; padding-left: 8px; color: var(--bs-secondary-color, #6c757d); }
+.departmentassets-sheet-table tr[hidden] { display: none !important; }
 .departmentassets-sheet-table th,
 .departmentassets-sheet-table td {
     vertical-align: middle;
@@ -497,69 +556,44 @@ echo "</colgroup>";
 
 echo "<thead><tr>";
 echo "<th>#</th>";
-echo "<th data-sort-index='1' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Loại <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='2' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Vị trí <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='3' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Tên tài sản (snapshot) <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='4' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Cấu hình/Thông số <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='5' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Serial <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='6' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Mã tài sản (ezBook) <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='7' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Entity tài sản <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='8' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;'>Người sử dụng <span class='sheet-sort-indicator'>↕</span></th>";
-echo "<th data-sort-index='9' tabindex='0' role='button' style='cursor:pointer;white-space:nowrap;width:70px;'>Kết quả kiểm kê <span class='sheet-sort-indicator'>↕</span></th>";
+echo "<th style='white-space:nowrap;'>Loại</th>";
+echo "<th style='white-space:nowrap;'>Vị trí</th>";
+echo "<th style='white-space:nowrap;'>Tên tài sản (snapshot)</th>";
+echo "<th style='white-space:nowrap;'>Cấu hình/Thông số</th>";
+echo "<th style='white-space:nowrap;'>Serial</th>";
+echo "<th style='white-space:nowrap;'>Mã tài sản (ezBook)</th>";
+echo "<th style='white-space:nowrap;'>Entity tài sản</th>";
+echo "<th style='white-space:nowrap;'>Người sử dụng</th>";
+echo "<th style='white-space:nowrap;width:70px;'>Kết quả kiểm kê</th>";
 echo "<th style='min-width:260px;'>Ghi chú</th>";
-echo "</tr></thead><tbody>";
-
-if (!$assets) {
-    echo "<tr><td colspan='11' class='text-center text-muted py-4'>Sheet chưa có tài sản snapshot.</td></tr>";
-} else {
-    $index = 0;
-    foreach ($assets as $assetId => $asset) {
-        $index++;
-        $result = $results[$assetId] ?? [];
-        $userName = (int) $asset['users_id'] > 0 ? getUserName((int) $asset['users_id']) : '—';
-        $locationName = (int) $asset['locations_id'] > 0
-            ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id'])
-            : '—';
-        $assetEntityName = plugin_departmentassets_sheet_entity_label(
-            Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id'])
-        );
-        $isPresent = (int) ($result['is_present'] ?? 0) === 1;
-        $note = (string) ($result['note'] ?? '');
-
-        echo "<tr class='sheet-asset-row'>";
-        echo "<td class='sheet-row-number'>" . $index . "</td>";
-        $itemTypeLabel = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
-        echo "<td>" . plugin_departmentassets_sheet_escape($itemTypeLabel) . "</td>";
-        echo "<td>" . plugin_departmentassets_sheet_escape($locationName) . "</td>";
-        echo "<td><strong>" . plugin_departmentassets_sheet_escape($asset['snapshot_name']) . "</strong></td>";
-        echo "<td>" . nl2br(plugin_departmentassets_sheet_escape($asset['configuration'] ?: '—')) . "</td>";
-        echo "<td>" . plugin_departmentassets_sheet_escape($asset['snapshot_serial'] ?: '—') . "</td>";
-        echo "<td>" . plugin_departmentassets_sheet_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
-        echo "<td>" . plugin_departmentassets_sheet_escape($assetEntityName) . "</td>";
-        echo "<td>" . plugin_departmentassets_sheet_escape($userName) . "</td>";
-        echo "<td data-sort-value='" . ($isPresent ? '1' : '0') . "'>";
-        if ($isEditable) {
-            echo "<input type='hidden' name='asset_marker[" . $assetId . "]' value='1'>";
-            echo "<div class='form-check d-flex justify-content-center'>";
-            echo "<input class='form-check-input' type='checkbox' name='is_present[" . $assetId . "]' value='1' aria-label='Có tài sản'" . ($isPresent ? ' checked' : '') . ">";
-            echo "</div>";
-        } else {
-            echo $isPresent ? 'Có' : 'Không';
-        }
-        echo "</td>";
-        echo "<td>";
-        if ($isEditable) {
-            echo "<textarea class='form-control form-control-sm' rows='2' name='note[" . $assetId . "]' aria-label='Ghi chú'>" . plugin_departmentassets_sheet_escape($note) . "</textarea>";
-        } else {
-            echo nl2br(plugin_departmentassets_sheet_escape($note));
-            if ($note === '') {
-                echo '—';
-            }
-        }
-        echo "</td>";
-        echo "</tr>";
-    }
-}
+echo "</tr></thead>";
+echo plugin_departmentassets_sheet_asset_table_rows($assets, $snapshotRelations, function ($asset) use ($results, $isEditable) {
+    $assetId = (int) $asset['id'];
+    $result = $results[$assetId] ?? [];
+    $userName = (int) $asset['users_id'] > 0 ? getUserName((int) $asset['users_id']) : '—';
+    $locationName = (int) $asset['locations_id'] > 0 ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '—';
+    $assetEntityName = plugin_departmentassets_sheet_entity_label(Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']));
+    $isPresent = (int) ($result['is_present'] ?? 0) === 1;
+    $note = (string) ($result['note'] ?? '');
+    $itemTypeLabel = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
+    $html = "<td>" . plugin_departmentassets_sheet_escape($itemTypeLabel) . "</td>";
+    $html .= "<td>" . plugin_departmentassets_sheet_escape($locationName) . "</td>";
+    $html .= "<td><strong>" . plugin_departmentassets_sheet_escape($asset['snapshot_name']) . "</strong></td>";
+    $html .= "<td>" . nl2br(plugin_departmentassets_sheet_escape($asset['configuration'] ?: '—')) . "</td>";
+    $html .= "<td>" . plugin_departmentassets_sheet_escape($asset['snapshot_serial'] ?: '—') . "</td>";
+    $html .= "<td>" . plugin_departmentassets_sheet_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
+    $html .= "<td>" . plugin_departmentassets_sheet_escape($assetEntityName) . "</td>";
+    $html .= "<td>" . plugin_departmentassets_sheet_escape($userName) . "</td>";
+    $html .= "<td data-sort-value='" . ($isPresent ? '1' : '0') . "'>";
+    if ($isEditable) {
+        $html .= "<input type='hidden' name='asset_marker[" . $assetId . "]' value='1'>";
+        $html .= "<div class='form-check d-flex justify-content-center'><input class='form-check-input' type='checkbox' name='is_present[" . $assetId . "]' value='1' aria-label='Có tài sản'" . ($isPresent ? ' checked' : '') . "></div>";
+    } else $html .= $isPresent ? 'Có' : 'Không';
+    $html .= "</td><td>";
+    if ($isEditable) $html .= "<textarea class='form-control form-control-sm' rows='2' name='note[" . $assetId . "]' aria-label='Ghi chú'>" . plugin_departmentassets_sheet_escape($note) . "</textarea>";
+    else { $html .= nl2br(plugin_departmentassets_sheet_escape($note)); if ($note === '') $html .= '—'; }
+    return $html . "</td>";
+});
 echo "</tbody></table></div>";
 if ($isEditable && $assets) {
     echo "<div class='card-footer text-end'>";
@@ -571,83 +605,16 @@ echo "</div></div>";
 
 echo <<<'HTML'
 <script>
-(function () {
-    const table = document.querySelector('.table-responsive table');
-    if (!table) {
-        return;
-    }
-
-    const tbody = table.querySelector('tbody');
-    const headers = table.querySelectorAll('thead th[data-sort-index]');
-
-    if (!tbody || !headers.length) {
-        return;
-    }
-
-    const collator = new Intl.Collator('vi', {
-        numeric: true,
-        sensitivity: 'base'
-    });
-
-    function sortTable(header) {
-        const columnIndex = Number(header.dataset.sortIndex);
-        const currentDirection = header.dataset.sortDirection;
-        const direction = currentDirection === 'asc' ? 'desc' : 'asc';
-
-        const rows = Array.from(
-            tbody.querySelectorAll('tr.sheet-asset-row')
-        );
-
-        rows.sort(function (rowA, rowB) {
-            const cellA = rowA.cells[columnIndex];
-            const cellB = rowB.cells[columnIndex];
-            const valueA = (cellA.dataset.sortValue || cellA.textContent).trim();
-            const valueB = (cellB.dataset.sortValue || cellB.textContent).trim();
-
-            return collator.compare(valueA, valueB) *
-                (direction === 'asc' ? 1 : -1);
-        });
-
-        rows.forEach(function (row, index) {
-            tbody.appendChild(row);
-            row.querySelector('.sheet-row-number').textContent = index + 1;
-        });
-
-        headers.forEach(function (item) {
-            item.dataset.sortDirection = '';
-            item.setAttribute('aria-sort', 'none');
-
-            const indicator = item.querySelector('.sheet-sort-indicator');
-            if (indicator) {
-                indicator.textContent = '↕';
-            }
-        });
-
-        header.dataset.sortDirection = direction;
-        header.setAttribute(
-            'aria-sort',
-            direction === 'asc' ? 'ascending' : 'descending'
-        );
-
-        const indicator = header.querySelector('.sheet-sort-indicator');
-        if (indicator) {
-            indicator.textContent = direction === 'asc' ? '↑' : '↓';
-        }
-    }
-
-    headers.forEach(function (header) {
-        header.addEventListener('click', function () {
-            sortTable(header);
-        });
-
-        header.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                sortTable(header);
-            }
-        });
-    });
-})();
+document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-tree-toggle]');
+    if (!button) return;
+    var key = button.getAttribute('data-tree-toggle');
+    var expanded = button.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll('.departmentassets-sheet-table [data-tree-parent="' + key + '"]').forEach(function (row) { row.hidden = expanded; });
+    button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    button.textContent = expanded ? '▼' : '▲';
+    button.setAttribute('aria-label', expanded ? 'Mở thiết bị liên kết' : 'Thu gọn thiết bị liên kết');
+});
 </script>
 HTML;
 
