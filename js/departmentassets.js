@@ -44,9 +44,14 @@
 
         var key = tableKey(table);
         var saved = readWidths(key);
+        var colgroup = table.querySelector('colgroup');
         headers.forEach(function (th, index) {
             th.style.position = 'relative';
-            if (saved && saved[index] >= 48) th.style.width = saved[index] + 'px';
+            var column = colgroup && colgroup.children[index];
+            if (saved && saved[index] >= 48) {
+                th.style.width = saved[index] + 'px';
+                if (column) column.style.width = saved[index] + 'px';
+            }
             var handle = document.createElement('span');
             handle.className = 'departmentassets-column-resize-handle';
             handle.setAttribute('aria-hidden', 'true');
@@ -58,8 +63,7 @@
                 var startX = event.clientX;
                 var startWidth = th.getBoundingClientRect().width;
                 var minWidth = 56;
-                var colgroup = table.querySelector('colgroup');
-                var col = colgroup && colgroup.children[index];
+                var col = column;
                 document.body.classList.add('departmentassets-column-resizing');
 
                 function move(moveEvent) {
