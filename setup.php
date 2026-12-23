@@ -7,6 +7,8 @@ function plugin_init_departmentassets()
     global $PLUGIN_HOOKS;
 
     $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['departmentassets'] = true;
+    $PLUGIN_HOOKS[Hooks::ADD_CSS]['departmentassets'] = 'css/departmentassets.css';
+    $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['departmentassets'] = 'js/departmentassets.js';
 
     require_once __DIR__ . '/inc/menu.class.php';
     require_once __DIR__ . '/inc/profile.class.php';
@@ -27,7 +29,7 @@ function plugin_version_departmentassets()
 {
     return [
         'name'         => 'Tài sản phòng ban',
-        'version'      => '1.0.30',
+        'version'      => '1.0.31',
         'author'       => 'TS24',
         'license'      => 'GPLv2+',
         'homepage'     => '',
