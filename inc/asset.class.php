@@ -3,6 +3,25 @@
 class PluginDepartmentassetsAsset
 {
     /**
+     * Build a native GLPI item URL for a snapshot asset, only when the item
+     * class exposes the standard form URL and the item still exists.
+     */
+    public static function getAssetUrl($itemtype, $itemsId)
+    {
+        $itemtype = (string) $itemtype;
+        $itemsId = (int) $itemsId;
+        if ($itemsId <= 0 || !class_exists($itemtype)
+            || !is_subclass_of($itemtype, 'CommonDBTM')) {
+            return '';
+        }
+        $item = new $itemtype();
+        if (!method_exists($item, 'getFormURLWithID')) {
+            return '';
+        }
+        return (string) $item->getFormURLWithID($itemsId);
+    }
+
+    /**
      * Các loại tài sản GLPI Core được đưa vào danh sách.
      */
     private static function getCoreItemtypes()
