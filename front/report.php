@@ -54,7 +54,7 @@ function plugin_departmentassets_report_asset_table_rows($assets, $relations, $r
         if ((string) $asset['itemtype'] !== 'Computer' && !isset($linked[(int) $assetId])) $rows[] = ['asset_id' => (int) $assetId, 'parent' => '', 'children' => 0];
     }
     $html = '<tbody>';
-    if (!$rows) return $html . '<tr><td colspan="20" class="text-center text-muted p-3">Không có tài sản trong phạm vi được phép xem.</td></tr></tbody>';
+    if (!$rows) return $html . '<tr><td colspan="13" class="text-center text-muted p-3">Không có tài sản trong phạm vi được phép xem.</td></tr></tbody>';
     $index = 0;
     foreach ($rows as $row) {
         $index++;
