@@ -493,6 +493,12 @@ if (empty($assets)) {
         foreach ($columns as $column) {
             $value = plugin_departmentassets_cell($column, $asset);
             $escapedValue = plugin_departmentassets_escape($value);
+            if ($column === 'name') {
+                $assetUrl = PluginDepartmentassetsAsset::getAssetUrl($asset['itemtype'], $asset['id']);
+                if ($assetUrl !== '') {
+                    $escapedValue = "<a href='" . htmlspecialchars($assetUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>" . $escapedValue . "</a>";
+                }
+            }
             echo "<td>" . ($column === 'configuration' ? nl2br($escapedValue) : $escapedValue) . "</td>";
         }
 
