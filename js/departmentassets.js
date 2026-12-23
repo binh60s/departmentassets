@@ -1,6 +1,9 @@
 (function () {
     'use strict';
 
+    // This plugin's shared table behavior must not affect native GLPI pages.
+    if (window.location.pathname.indexOf('/plugins/departmentassets/') === -1) return;
+
     var storagePrefix = 'departmentassets:table-widths:';
 
     function tableKey(table) {
