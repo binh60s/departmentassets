@@ -835,12 +835,12 @@ echo <<<'HTML'
 .post-inventory-reconciliation .table-responsive thead th { position: sticky; top: 0; z-index: 2; background: var(--bs-table-bg, #fff); }
 .post-note-form select, .post-note select { min-height: 12rem; }
 @media print {
-    #header, .navbar, .page-header, .btn, form, details { display: none !important; }
+    #header, .navbar, .page-header, .btn, form, details:not(.departmentassets-asset-tree-node) { display: none !important; }
     body { background: #fff !important; }
     .container-fluid { width: 100% !important; max-width: none !important; }
     .card, .post-note { border: 1px solid #bbb !important; break-inside: avoid; }
     .table-responsive { overflow: visible !important; max-height: none !important; }
-    table { font-size: 9pt !important; }
+     .departmentassets-asset-tree-node { display: block !important; }\n    .departmentassets-asset-tree-node:not([open]) > :not(summary) { display: block !important; }\n    table { font-size: 9pt !important; }
 }
  .departmentassets-asset-tree-node { border-bottom: 1px solid var(--bs-border-color, #ddd); padding: .35rem 0; }\n.departmentassets-asset-tree-node > summary { cursor: pointer; padding: .45rem .25rem; }\n.departmentassets-asset-tree-children { padding: .5rem 0 .5rem 1.5rem; border-left: 2px solid var(--bs-border-color, #ddd); margin-left: .65rem; }\n.departmentassets-asset-tree-child { padding: .35rem 0 .35rem .75rem; }\n.departmentassets-asset-tree-item { padding: .25rem 0; }\n</style>
 <script>
