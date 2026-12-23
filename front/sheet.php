@@ -594,7 +594,7 @@ echo plugin_departmentassets_sheet_asset_table_rows($assets, $snapshotRelations,
     else { $html .= nl2br(plugin_departmentassets_sheet_escape($note)); if ($note === '') $html .= '—'; }
     return $html . "</td>";
 });
-echo "</tbody></table></div>";
+echo "</table></div>";
 if ($isEditable && $assets) {
     echo "<div class='card-footer text-end'>";
     echo "<button class='btn btn-primary px-4' type='submit' form='inventory-sheet-form' name='sheet_save' value='1'>SAVE</button>";
