@@ -217,7 +217,7 @@ if (!$id && !isset($_GET['new'])) {
         $labels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
         echo "<tr><td><a href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>" . plugin_departmentassets_bm07_e($item['code']) . "</a></td>";
         echo "<td>" . plugin_departmentassets_bm07_e($item['originating_department']) . "</td><td>" . plugin_departmentassets_bm07_e(!empty($item['plan_date']) ? date('d/m/Y', strtotime($item['plan_date'])) : '—') . "</td>";
-        echo "<td>" . plugin_departmentassets_bm07_e(Dropdown::getDropdownName('glpi_entities', (int) $item['entities_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($labels[$item['status']] ?? $item['status']) . "</td><td><a class='btn btn-sm btn-outline-primary' href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>Mở</a></td></tr>";
+        echo "<td>" . plugin_departmentassets_bm07_e(html_entity_decode(Dropdown::getDropdownName('glpi_entities', (int) $item['entities_id']), ENT_QUOTES | ENT_HTML5, 'UTF-8')) . "</td><td>" . plugin_departmentassets_bm07_e($labels[$item['status']] ?? $item['status']) . "</td><td><a class='btn btn-sm btn-outline-primary' href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>Mở</a></td></tr>";
     }
     if (!$found) echo "<tr><td colspan='6' class='text-center text-muted'>Chưa có kế hoạch BM-07 trong Entity được phép truy cập.</td></tr>";
     echo "</tbody></table></div>";
