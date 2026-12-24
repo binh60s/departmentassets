@@ -18,6 +18,14 @@ class PluginDepartmentassetsPermission
     const RIGHT_UNLOCK  = 256;
     const RIGHT_NOTE_CREATE = 512;
 
+    const BM07_VIEW   = 1024;
+    const BM07_CREATE = 2048;
+    const BM07_UPDATE = 4096;
+    const BM07_DELETE = 8192;
+    const BM07_SUBMIT = 16384;
+    const BM07_APPROVE = 32768;
+    const BM07_MANAGE = 65536;
+
     public static function getRightsDefinition()
     {
         return [
@@ -28,6 +36,13 @@ class PluginDepartmentassetsPermission
             self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
             self::RIGHT_UNLOCK  => 'Mở khóa Sheet đã xác nhận',
             self::RIGHT_NOTE_CREATE => 'Tạo ý kiến phòng ban sau kiểm kê',
+            self::BM07_VIEW => 'BM-07: Xem kế hoạch kiểm kê',
+            self::BM07_CREATE => 'BM-07: Tạo kế hoạch',
+            self::BM07_UPDATE => 'BM-07: Sửa bản nháp',
+            self::BM07_DELETE => 'BM-07: Xóa bản nháp',
+            self::BM07_SUBMIT => 'BM-07: Trình phê duyệt',
+            self::BM07_APPROVE => 'BM-07: Phê duyệt kế hoạch',
+            self::BM07_MANAGE => 'BM-07: Quản lý toàn bộ kế hoạch',
         ];
     }
 
@@ -121,7 +136,14 @@ class PluginDepartmentassetsPermission
                 | self::RIGHT_DELETE
                 | self::RIGHT_CONFIRM
                 | self::RIGHT_UNLOCK
-                | self::RIGHT_NOTE_CREATE;
+                | self::RIGHT_NOTE_CREATE
+                | self::BM07_VIEW
+                | self::BM07_CREATE
+                | self::BM07_UPDATE
+                | self::BM07_DELETE
+                | self::BM07_SUBMIT
+                | self::BM07_APPROVE
+                | self::BM07_MANAGE;
 
             // Super-admin profiles are identified by GLPI's own profile UPDATE right.
             foreach ($DB->request([
@@ -150,7 +172,7 @@ class PluginDepartmentassetsPermission
                 if ($name === 'head-manager') {
                     $rights = $allRights;
                 } elseif ($name === 'trưởng phòng') {
-                    $rights = self::RIGHT_VIEW | self::RIGHT_CONFIRM | self::RIGHT_NOTE_CREATE;
+                    $rights = self::RIGHT_VIEW | self::RIGHT_CONFIRM | self::RIGHT_NOTE_CREATE | self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE | self::BM07_SUBMIT;
                 }
 
                 if ($rights !== null) {
