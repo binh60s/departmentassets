@@ -180,7 +180,16 @@ if (!$id && !isset($_GET['new'])) {
         }
         echo "</div></div></div>";
     }
-    $v = function($key, $default = '') use ($row) { return plugin_departmentassets_bm07_e($row[$key] ?? $default); };
+    $postedForm = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_bm07']);
+    $v = function($key, $default = '') use ($row, $postedForm) {
+        $value = $postedForm && array_key_exists($key, $_POST)
+            ? $_POST[$key]
+            : ($row[$key] ?? $default);
+        return plugin_departmentassets_bm07_e(is_scalar($value) ? $value : $default);
+    };
+    $selectedInventoryId = $postedForm
+        ? (int) ($_POST['inventories_id'] ?? 0)
+        : (int) ($row['inventories_id'] ?? 0);
     if ($editable) {
         echo "<div class='card mb-3'><div class='card-body'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
         echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
@@ -194,7 +203,7 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='col-md-6'><label class='form-label'>Liên kết đợt kiểm kê (không bắt buộc)</label><select class='form-select' name='inventories_id'><option value='0'>Không liên kết</option>";
         foreach ($DB->request(['FROM' => 'glpi_plugin_departmentassets_inventories', 'ORDER' => 'id DESC']) as $inv) {
             if (!Session::haveAccessToEntity((int) $inv['entities_id'])) continue;
-            $sel = (int) ($row['inventories_id'] ?? 0) === (int) $inv['id'] ? ' selected' : '';
+            $sel = $selectedInventoryId === (int) $inv['id'] ? ' selected' : '';
             echo "<option value='" . (int) $inv['id'] . "'" . $sel . ">" . plugin_departmentassets_bm07_e($inv['code'] . ' – ' . $inv['name']) . "</option>";
         }
         echo "</select><small class='form-text text-muted'>Liên kết chỉ để tham chiếu, không thay đổi Snapshot hoặc phạm vi tài sản.</small></div>";
