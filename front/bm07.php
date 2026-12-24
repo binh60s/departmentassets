@@ -58,7 +58,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'date_mod' => $now
             ];
             if ($isEdit) {
-                $ok = $DB->update(PluginDepartmentassetsBm07::TABLE, $values, ['id' => $id, 'status' => 'draft']);
+                $ok = $DB->update(PluginDepartmentassetsBm07::TABLE, $values, ['id' => $id, 'status' => $row['status']]);
+                if ($ok && $row['status'] === 'rejected') {
+                    $DB->update(PluginDepartmentassetsBm07::TABLE, ['status' => 'draft'], ['id' => $id]);
+                }
             } else {
                 $values += [
                     'title' => 'KẾ HOẠCH KIỂM KÊ TÀI SẢN',
@@ -133,7 +136,7 @@ echo "<div class='container-fluid'>";
 echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><a class='btn btn-secondary' href='inventories.php'>Quản lý kiểm kê</a></div>";
 if ($message) echo "<div class='alert alert-" . ($error ? 'danger' : 'info') . "'>" . plugin_departmentassets_bm07_e($message) . "</div>";
 
-if (!$id) {
+if (!$id && !isset($_GET['new'])) {
     if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_CREATE)
         && Session::haveAccessToEntity($activeEntity)) {
         echo "<a class='btn btn-primary mb-3' href='" . plugin_departmentassets_bm07_e($base . '?new=1') . "'>Tạo BM-07</a>";
