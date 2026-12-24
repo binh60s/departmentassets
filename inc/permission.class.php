@@ -201,8 +201,8 @@ class PluginDepartmentassetsPermission
                 $rights |= self::RIGHT_VIEW | self::RIGHT_CREATE | self::RIGHT_MANAGE
                     | self::RIGHT_DELETE | self::RIGHT_CONFIRM | self::RIGHT_UNLOCK
                     | self::RIGHT_NOTE_CREATE | $preparerRights;
-                $rights &= ~$restrictedBm07Rights;
-            } elseif ($profileName === 'trưởng phòng') {
+                $rights &= ~($approvalRights | self::BM07_MANAGE);
+            } elseif ($profileName === 'trưởng phòng')
                 $rights |= self::RIGHT_VIEW | self::RIGHT_CONFIRM
                     | self::RIGHT_NOTE_CREATE | $preparerRights;
                 $rights &= ~$approvalRights;
@@ -210,8 +210,7 @@ class PluginDepartmentassetsPermission
             } elseif (isset($superAdminIds[$profileId])) {
                 // Super-Admin retains technical administration, not business approval.
                 $rights |= $allInventoryRights | self::BM07_VIEW;
-                $rights &= ~$approvalRights;
-                $rights &= ~self::BM07_MANAGE;
+                $rights &= ~$restrictedBm07Rights;
             }
 
             if ($current) {
