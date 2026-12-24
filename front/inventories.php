@@ -146,7 +146,10 @@ if ($canCreate) {
     echo "<div class='col-md-2 d-flex align-items-end'><button class='btn btn-primary' name='create_inventory' value='1'>Tạo đợt</button></div>";
     echo "<div class='col-md-4'><label class='form-label'>Kế hoạch BM07 (không bắt buộc)</label><select class='form-select' name='bm07_plans_id'><option value='0'>Chưa liên kết BM07</option>";
     foreach ($DB->request(['FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['status' => 'approved', 'entities_id' => $activeEntity], 'ORDER' => 'id DESC']) as $plan) {
-        echo "<option value='" . (int) $plan['id'] . "'>" . plugin_departmentassets_inventory_escape($plan['code'] . ' – ' . $plan['originating_department']) . "</option>";
+        $planStart = !empty($plan['start_date']) ? date('d/m/Y', strtotime($plan['start_date'])) : '—';
+        $planEnd = !empty($plan['end_date']) ? date('d/m/Y', strtotime($plan['end_date'])) : '—';
+        $planLabel = $plan['code'] . ' – ' . $plan['originating_department'] . ' (' . $planStart . '-' . $planEnd . ')';
+        echo "<option value='" . (int) $plan['id'] . "'>" . plugin_departmentassets_inventory_escape($planLabel) . "</option>";
     }
     echo "</select><small class='form-text text-muted'>Chỉ chọn BM07 đã phê duyệt trong Entity hiện tại.</small></div></div></form></div></div>";
 }
