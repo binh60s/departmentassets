@@ -56,6 +56,12 @@ class PluginDepartmentassetsBm07
                 return false;
             }
         }
+        $inventoryTable = 'glpi_plugin_departmentassets_inventories';
+        if (!$DB->fieldExists($inventoryTable, 'bm07_plans_id')) {
+            if (!$DB->queryOrDie("ALTER TABLE `$inventoryTable` ADD `bm07_plans_id` int unsigned NOT NULL DEFAULT 0, ADD KEY `bm07_plans_id` (`bm07_plans_id`)", 'Add BM07 link to inventory rounds')) return false;
+        }
+        // Migrate legacy references without deleting old BM07 records.
+        $DB->queryOrDie("UPDATE `$inventoryTable` i INNER JOIN (SELECT `inventories_id`, MIN(`id`) AS `plan_id` FROM `" . self::TABLE . "` WHERE `inventories_id` > 0 GROUP BY `inventories_id`) legacy ON legacy.`inventories_id` = i.`id` SET i.`bm07_plans_id` = legacy.`plan_id` WHERE i.`bm07_plans_id` = 0", 'Migrate legacy BM07 links');
         return true;
     }
 

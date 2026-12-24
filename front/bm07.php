@@ -215,6 +215,15 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='row mt-5'><div class='col-6 text-center'><strong>Ban kiểm kê</strong><p class='mt-5'>(Chữ ký)</p></div><div class='col-6 text-center'><strong>Phê duyệt</strong><p class='mt-5'>(Chữ ký Lãnh đạo) &nbsp;&nbsp; (Ngày)</p></div></div></div></div>";
     }
     if ($row) {
+        echo "<div class='card mb-3'><div class='card-header'><strong>Các đợt kiểm kê liên kết</strong></div><div class='table-responsive'><table class='table table-sm mb-0'><thead><tr><th>Mã đợt</th><th>Tên đợt</th><th>BM08</th></tr></thead><tbody>";
+        $linkedRounds = $DB->request(['SELECT' => ['id', 'code', 'name'], 'FROM' => 'glpi_plugin_departmentassets_inventories', 'WHERE' => ['bm07_plans_id' => $id], 'ORDER' => 'id ASC']);
+        $hasLinkedRounds = false;
+        foreach ($linkedRounds as $round) {
+            $hasLinkedRounds = true;
+            echo "<tr><td>" . plugin_departmentassets_bm07_e($round['code']) . "</td><td><a href='" . $CFG_GLPI['root_doc'] . "/plugins/departmentassets/front/inventory.php?id=" . (int) $round['id'] . "'>" . plugin_departmentassets_bm07_e($round['name']) . "</a></td><td><a href='" . $CFG_GLPI['root_doc'] . "/plugins/departmentassets/front/report.php?id=" . (int) $round['id'] . "'>Mở BM08</a></td></tr>";
+        }
+        if (!$hasLinkedRounds) echo "<tr><td colspan='3'>Chưa có đợt kiểm kê liên kết.</td></tr>";
+        echo "</tbody></table></div></div>";
         echo "<div class='d-flex flex-wrap gap-2 mb-3'>";
         if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình duyệt</button></form>";
         if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button></form>";

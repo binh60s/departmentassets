@@ -45,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_inventory'])) 
         $code = strtoupper(trim((string) ($_POST['code'] ?? '')));
         $start = trim((string) ($_POST['planned_start'] ?? ''));
         $end = trim((string) ($_POST['planned_end'] ?? ''));
+        $bm07PlanId = max(0, (int) ($_POST['bm07_plans_id'] ?? 0));
         $activeEntity = (int) ($_SESSION['glpiactive_entity'] ?? -1);
 
         $validStart = $start === '' || (
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_inventory'])) 
                     'status' => 'draft',
                     'planned_start' => $start !== '' ? $start : null,
                     'planned_end' => $end !== '' ? $end : null,
+                    'bm07_plans_id' => $bm07PlanId,
                     'created_by' => (int) Session::getLoginUserID(),
                     'date_creation' => $now,
                     'date_mod' => $now,
@@ -139,7 +141,11 @@ if ($canCreate) {
     echo "<div class='col-md-2'><label class='form-label'>Ngày bắt đầu</label><input class='form-control' type='date' name='planned_start'></div>";
     echo "<div class='col-md-2'><label class='form-label'>Ngày kết thúc</label><input class='form-control' type='date' name='planned_end'></div>";
     echo "<div class='col-md-2 d-flex align-items-end'><button class='btn btn-primary' name='create_inventory' value='1'>Tạo đợt</button></div>";
-    echo "</div></form></div></div>";
+    echo "<div class='col-md-4'><label class='form-label'>Kế hoạch BM07 (không bắt buộc)</label><select class='form-select' name='bm07_plans_id'><option value='0'>Chưa liên kết BM07</option>";
+    foreach ($DB->request(['FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['status' => 'approved', 'entities_id' => $activeEntity], 'ORDER' => 'id DESC']) as $plan) {
+        echo "<option value='" . (int) $plan['id'] . "'>" . plugin_departmentassets_inventory_escape($plan['code'] . ' – ' . $plan['originating_department']) . "</option>";
+    }
+    echo "</select><small class='form-text text-muted'>Chỉ chọn BM07 đã phê duyệt trong Entity hiện tại.</small></div></div></form></div></div>";
 }
 // A department user may not have access to the inventory's parent Entity.
 // Show the inventory when at least one of its Sheets belongs to an accessible Entity.
@@ -159,7 +165,7 @@ $iterator = $DB->request([
     'ORDER' => 'id DESC',
 ]);
 echo "<div class='table-responsive'><table class='table table-hover table-striped'>";
-echo "<thead><tr><th>Mã</th><th>Đợt kiểm kê</th><th>Entity</th><th>Trạng thái</th><th>Snapshot</th><th>Thao tác</th></tr></thead><tbody>";
+echo "<thead><tr><th>Mã</th><th>Đợt kiểm kê</th><th>BM07</th><th>Entity</th><th>Trạng thái</th><th>Snapshot</th><th>Thao tác</th></tr></thead><tbody>";
 $hasRows = false;
 foreach ($iterator as $row) {
     $inventoryEntityAccessible = Session::haveAccessToEntity((int) $row['entities_id']);
@@ -171,6 +177,8 @@ foreach ($iterator as $row) {
     $labels = ['draft' => 'Nháp', 'open' => 'Đang kiểm kê', 'locked' => 'Đã khóa', 'closed' => 'Đã chốt'];
     echo "<tr><td>" . plugin_departmentassets_inventory_escape($row['code']) . "</td>";
     echo "<td><a href='inventory.php?id=" . (int) $row['id'] . "'><strong>" . plugin_departmentassets_inventory_escape($row['name']) . "</strong></a></td>";
+    $linkedPlan = !empty($row['bm07_plans_id']) ? $DB->request(['SELECT' => ['id', 'code'], 'FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['id' => (int) $row['bm07_plans_id']], 'LIMIT' => 1])->current() : null;
+    echo "<td>" . ($linkedPlan ? "<a href='" . $CFG_GLPI['root_doc'] . "/plugins/departmentassets/front/bm07.php?id=" . (int) $linkedPlan['id'] . "'>" . plugin_departmentassets_inventory_escape($linkedPlan['code']) . "</a>" : '—') . "</td>";
     echo "<td>" . plugin_departmentassets_inventory_escape($entityName) . "</td>";
     echo "<td>" . plugin_departmentassets_inventory_escape($labels[$row['status']] ?? $row['status']) . "</td>";
     echo "<td>" . plugin_departmentassets_inventory_escape($row['snapshot_at'] ?: '—') . "</td><td class='text-nowrap'>";
@@ -181,7 +189,7 @@ foreach ($iterator as $row) {
     echo "</td></tr>";
 }
 if (!$hasRows) {
-    echo "<tr><td colspan='6' class='text-center text-muted'>Chưa có đợt kiểm kê.</td></tr>";
+    echo "<tr><td colspan='7' class='text-center text-muted'>Chưa có đợt kiểm kê.</td></tr>";
 }
 echo "</tbody></table></div></div>";
 
