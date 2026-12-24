@@ -42,7 +42,10 @@ function plugin_departmentassets_update()
         || !PluginDepartmentassetsBm07::installSchema()) {
         return false;
     }
-    return PluginDepartmentassetsPermission::installRights();
+    if (!PluginDepartmentassetsPermission::installRights()) {
+        return false;
+    }
+    return PluginDepartmentassetsPermission::resetBm07ProfileRights();
 }
 
 /**

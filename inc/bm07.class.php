@@ -107,7 +107,6 @@ class PluginDepartmentassetsBm07
     {
         return self::canView($row)
             && $row['status'] === 'pending'
-            && (int) $row['created_by'] !== (int) Session::getLoginUserID()
             && PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE);
     }
 
@@ -115,7 +114,6 @@ class PluginDepartmentassetsBm07
     {
         return self::canView($row)
             && $row['status'] === 'pending'
-            && (int) $row['created_by'] !== (int) Session::getLoginUserID()
             && PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_REJECT);
     }
 

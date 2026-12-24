@@ -71,7 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'date_creation' => $now
                 ];
                 $ok = $DB->insert(PluginDepartmentassetsBm07::TABLE, $values);
-                if ($ok) $id = (int) $DB->insertId();
+                if ($ok) {
+                    $id = (int) $DB->insertId();
+                    PluginDepartmentassetsBm07::addApproval($id, 'created');
+                }
             }
             if ($ok) {
                 Html::redirect($base . '?id=' . $id . '&saved=1');
@@ -92,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             PluginDepartmentassetsBm07::addApproval($id, 'submitted');
             Html::redirect($base . '?id=' . $id . '&submitted=1');
         }
-        $error = 'Không thể trình phê duyệt BM-07.';
+        $error = 'Không thể trình duyệt BM-07.';
     } elseif (isset($_POST['approve_bm07']) || isset($_POST['reject_bm07'])) {
         $isReject = isset($_POST['reject_bm07']);
         $allowed = $isReject
@@ -103,15 +106,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $decision = $isReject ? 'rejected' : 'approved';
         $note = trim((string) ($_POST['approval_note'] ?? ''));
-        if ($isReject && $note === '') {
-            $error = 'Vui lòng nhập lý do từ chối BM07.';
-        } else {
+        {
             $DB->beginTransaction();
             try {
                 $ok = $DB->update(PluginDepartmentassetsBm07::TABLE, [
                     'status' => $decision,
-                    'approved_by' => $decision === 'approved' ? (int) Session::getLoginUserID() : 0,
-                    'approved_at' => $decision === 'approved' ? $now : null,
+                    'approved_by' => (int) Session::getLoginUserID(),
+                    'approved_at' => $now,
                     'date_mod' => $now
                 ], ['id' => $id, 'status' => 'pending']);
                 if (!$ok || !PluginDepartmentassetsBm07::addApproval($id, $decision, $note)) {
@@ -169,7 +170,15 @@ if (!$id && !isset($_GET['new'])) {
     if (!$row && !$isNew) Html::displayNotFoundError();
     if ($row) {
         $statusLabels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
-        echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap'><div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div>(BM07/QT-TSCĐ)</div></div><strong>" . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong></div></div></div>";
+        echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap'><div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div>(BM07/QT-TSCĐ)</div></div><strong>" . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong></div>";
+        echo "<div class='row mt-3'><div class='col-md-4'><strong>Người tạo:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['created_by'])) . "<br><strong>Ngày tạo:</strong> " . plugin_departmentassets_bm07_e($row['date_creation']) . "</div>";
+        if (!empty($row['submitted_by'])) {
+            echo "<div class='col-md-4'><strong>Người trình duyệt:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['submitted_by'])) . "<br><strong>Ngày trình:</strong> " . plugin_departmentassets_bm07_e($row['submitted_at']) . "</div>";
+        }
+        if (!empty($row['approved_by'])) {
+            echo "<div class='col-md-4'><strong>Người duyệt/từ chối:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['approved_by'])) . "<br><strong>Ngày quyết định:</strong> " . plugin_departmentassets_bm07_e($row['approved_at']) . "</div>";
+        }
+        echo "</div></div></div>";
     }
     $v = function($key, $default = '') use ($row) { return plugin_departmentassets_bm07_e($row[$key] ?? $default); };
     if ($editable) {
@@ -200,12 +209,13 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='d-flex flex-wrap gap-2 mb-3'>";
         if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình duyệt</button></form>";
         if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button></form>";
-        if (PluginDepartmentassetsBm07::canReject($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' required placeholder='Lý do từ chối (bắt buộc)'><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
+        if (PluginDepartmentassetsBm07::canReject($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ghi chú khi từ chối (không bắt buộc)'><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
         if (PluginDepartmentassetsBm07::canDelete($row)) echo "<form method='post' onsubmit=\"return confirm('Xóa bản nháp BM-07 này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-danger' name='delete_bm07' value='1'>Xóa bản nháp</button></form>";
         echo "<a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base) . "'>Danh sách BM-07</a></div>";
         echo "<div class='card'><div class='card-header'><strong>Lịch sử trình và phê duyệt</strong></div><div class='table-responsive'><table class='table mb-0'><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Ý kiến</th></tr></thead><tbody>";
+        $historyLabels = ['created' => 'Tạo kế hoạch', 'submitted' => 'Trình duyệt', 'approved' => 'Phê duyệt', 'rejected' => 'Từ chối'];
         foreach ($DB->request(['FROM' => PluginDepartmentassetsBm07::APPROVALS, 'WHERE' => ['bm07_plans_id' => $id], 'ORDER' => 'id ASC']) as $a) {
-            echo "<tr><td>" . plugin_departmentassets_bm07_e($a['date_creation']) . "</td><td>" . plugin_departmentassets_bm07_e(getUserName((int) $a['users_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($a['decision']) . "</td><td>" . plugin_departmentassets_bm07_e($a['note']) . "</td></tr>";
+            echo "<tr><td>" . plugin_departmentassets_bm07_e($a['date_creation']) . "</td><td>" . plugin_departmentassets_bm07_e(getUserName((int) $a['users_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($historyLabels[$a['decision']] ?? $a['decision']) . "</td><td>" . plugin_departmentassets_bm07_e($a['note']) . "</td></tr>";
         }
         echo "</tbody></table></div></div>";
     }
