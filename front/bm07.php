@@ -199,6 +199,7 @@ if ($row) {
     if (PluginDepartmentassetsBm07::canReject($row)) echo "<form method='post' class='d-flex gap-2 m-0'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ghi chú khi từ chối (không bắt buộc)'><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
     if (PluginDepartmentassetsBm07::canDelete($row)) echo "<form method='post' class='m-0' onsubmit='return confirm(&quot;Xóa bản nháp BM-07 này?&quot;)'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-danger' name='delete_bm07' value='1'>Xóa bản nháp</button></form>";
     echo "<a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base) . "'>Danh sách BM-07</a>";
+    echo "<a class='btn btn-secondary' href='inventories.php'>Danh sách đợt kiểm kê</a>";
 }
 echo "</div></div>";
 if ($message) echo "<div class='alert alert-" . ($error ? 'danger' : 'info') . "'>" . plugin_departmentassets_bm07_e($message) . "</div>";
