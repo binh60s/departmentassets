@@ -251,14 +251,14 @@ if (!$id && !isset($_GET['new'])) {
         @media screen { .bm07-editor { margin-bottom:20px; } }
         </style><div class='bm07-editor'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
         echo "<div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
-        echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
-        echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', $defaultOrigin) . "'></div>";
-        echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date', $today) . "'></div>";
-        echo "<div class='col-12'><label class='form-label'>Phạm vi kiểm kê</label><textarea class='form-control' name='scope_text' rows='2'>" . $v('scope_text') . "</textarea></div>";
-        echo "<div class='col-12'><label class='form-label'>Phương pháp kiểm kê</label><textarea class='form-control' name='method_text' rows='2'>" . $v('method_text') . "</textarea></div>";
-        echo "<div class='col-md-3'><label class='form-label'>Thời gian thực hiện - Từ</label><input class='form-control' type='date' name='start_date' value='" . $v('start_date') . "'></div>";
-        echo "<div class='col-md-3'><label class='form-label'>Đến</label><input class='form-control' type='date' name='end_date' value='" . $v('end_date') . "'></div>";
-        echo "<div class='col-md-6'><label class='form-label'>Ban kiểm kê</label><input class='form-control' name='committee_text' value='" . $v('committee_text', $defaultCreatorName) . "'></div>";
+        echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07:</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
+        echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng:</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', $defaultOrigin) . "'></div>";
+        echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch:</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date', $today) . "'></div>";
+        echo "<div class='col-12'><label class='form-label'>Phạm vi kiểm kê:</label><textarea class='form-control' name='scope_text' rows='2'>" . $v('scope_text') . "</textarea></div>";
+        echo "<div class='col-12'><label class='form-label'>Phương pháp kiểm kê:</label><textarea class='form-control' name='method_text' rows='2'>" . $v('method_text') . "</textarea></div>";
+        echo "<div class='col-md-3'><label class='form-label'>Thời gian thực hiện - Từ:</label><input class='form-control' type='date' name='start_date' value='" . $v('start_date') . "'></div>";
+        echo "<div class='col-md-3'><label class='form-label'>Đến:</label><input class='form-control' type='date' name='end_date' value='" . $v('end_date') . "'></div>";
+        echo "<div class='col-md-6'><label class='form-label'>Ban kiểm kê:</label><input class='form-control' name='committee_text' value='" . $v('committee_text', $defaultCreatorName) . "'></div>";
         echo "<div class='col-12 editor-actions'><button class='btn btn-primary' name='save_bm07' value='1'>Lưu bản nháp</button> <a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base . ($id ? '?id=' . $id : '')) . "'>Hủy</a></div></div></form></div>";
     } elseif ($row) {
         $dateText = function ($value) {
@@ -281,7 +281,7 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='field'><strong>Phạm vi kiểm kê:</strong><div class='writing'>" . (trim((string) $row['scope_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['scope_text'])) : '&nbsp;') . "</div></div>";
         echo "<div class='field'><strong>Phương pháp kiểm kê:</strong><div class='writing'>" . (trim((string) $row['method_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['method_text'])) : '&nbsp;') . "</div></div>";
         echo "<div class='field'><strong>Thời gian thực hiện:</strong><div style='margin-top:4mm'>Từ " . $dateText($row['start_date']) . " đến " . $dateText($row['end_date']) . "</div></div>";
-        echo "<div class='signature'><strong>Ban kiểm kê:</strong> " . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . "<div style='margin-top:2mm'><em>(Chữ ký)</em></div>"<div style='margin-top:12mm'><strong>Phê duyệt:</strong><div class='row' style='margin:27mm 8mm 0 12mm;text-align:center'><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Chữ ký Lãnh đạo)</em></div><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Ngày)</em></div></div></div></div></div>";
+        echo "<div class='signature'><strong>Ban kiểm kê:</strong> " . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . "<div style='margin-top:2mm'><em>(Chữ ký)</em></div><div style='margin-top:12mm'><strong>Phê duyệt:</strong><div class='row' style='margin:27mm 8mm 0 12mm;text-align:center'><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Chữ ký Lãnh đạo)</em></div><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Ngày)</em></div></div></div></div></div>";
     }
     if ($row) {
         echo "<div class='card mb-3'><div class='card-header'><strong>Các đợt kiểm kê liên kết</strong></div><div class='table-responsive'><table class='table table-sm mb-0'><thead><tr><th>Mã đợt</th><th>Tên đợt</th><th>BM08</th></tr></thead><tbody>";
