@@ -89,6 +89,27 @@ function plugin_departmentassets_getAddSearchOptionsNew($itemtype)
         ];
     }
 
+    if ($itemtype === 'Monitor') {
+        $options[] = [
+            'id'            => 9502,
+            'table'         => 'glpi_computers',
+            'field'         => 'name',
+            'name'          => __('Máy tính đang kết nối'),
+            'datatype'      => 'itemlink',
+            'forcegroupby'  => true,
+            'massiveaction' => false,
+            'joinparams'    => [
+                'beforejoin' => [
+                    'table'      => 'glpi_computers_items',
+                    'joinparams' => [
+                        'jointype'          => 'itemtype_item',
+                        'specific_itemtype' => 'Monitor',
+                    ],
+                ],
+            ],
+        ];
+    }
+
     if (!class_exists($itemtype)) {
         return $options;
     }
