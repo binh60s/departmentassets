@@ -165,7 +165,7 @@ if ($row && isset($_GET['print'])) {
         .code { margin: 0 0 4mm; text-align: center; font-weight: bold; }
         .field { margin-top: 5mm; }
         .writing { min-height: 16mm; margin-top: 4mm; border-bottom: 1px solid #111; padding-bottom: 2mm; }
-        .signatures { margin-top: 0; }
+        .signatures { margin-top: 5mm; }
         .sign-left { width: 52%; }
         .sign-line { width: 48%; border-bottom: 1px solid #111; margin-top: 18mm; }
         .caption { font-style: italic; margin-top: 1mm; }
@@ -192,7 +192,15 @@ if ($row && isset($_GET['print'])) {
 
 Html::header('Kế hoạch kiểm kê tài sản (BM-07)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_bm07');
 echo "<div class='container-fluid'>";
-echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><a class='btn btn-secondary' href='inventories.php'>Quản lý kiểm kê</a></div>";
+echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><div class='d-flex flex-wrap align-items-center gap-2'><a class='btn btn-secondary' href='inventories.php'>Danh sách đợt kiểm kê</a>";
+if ($row) {
+    if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post' class='m-0'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình duyệt</button></form>";
+    if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2 m-0'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button></form>";
+    if (PluginDepartmentassetsBm07::canReject($row)) echo "<form method='post' class='d-flex gap-2 m-0'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ghi chú khi từ chối (không bắt buộc)'><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
+    if (PluginDepartmentassetsBm07::canDelete($row)) echo "<form method='post' class='m-0' onsubmit='return confirm(&quot;Xóa bản nháp BM-07 này?&quot;)'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-danger' name='delete_bm07' value='1'>Xóa bản nháp</button></form>";
+    echo "<a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base) . "'>Danh sách BM-07</a>";
+}
+echo "</div></div>";
 if ($message) echo "<div class='alert alert-" . ($error ? 'danger' : 'info') . "'>" . plugin_departmentassets_bm07_e($message) . "</div>";
 
 if (!$id && !isset($_GET['new'])) {
@@ -274,7 +282,7 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-paper-preview .form-code { text-align: center; font-weight: bold; margin-bottom: 4mm; }
         .bm07-paper-preview .field { margin-top: 5mm; }
         .bm07-paper-preview .writing { min-height: 16mm; border-bottom: 1px solid #111; margin-top: 4mm; }
-        .bm07-paper-preview .signature { margin-top: 0; }
+        .bm07-paper-preview .signature { margin-top: 5mm; }
         .bm07-paper-preview .signature-line { width: 48%; border-bottom: 1px solid #111; margin-top: 18mm; }
         .bm07-paper-preview .signature-caption { margin-top: 1mm; font-style: italic; }
         </style>";
@@ -297,12 +305,6 @@ if (!$id && !isset($_GET['new'])) {
         }
         if (!$hasLinkedRounds) echo "<tr><td colspan='3'>Chưa có đợt kiểm kê liên kết.</td></tr>";
         echo "</tbody></table></div></div>";
-        echo "<div class='d-flex flex-wrap gap-2 mb-3'>";
-        if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình duyệt</button></form>";
-        if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button></form>";
-        if (PluginDepartmentassetsBm07::canReject($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ghi chú khi từ chối (không bắt buộc)'><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
-        if (PluginDepartmentassetsBm07::canDelete($row)) echo "<form method='post' onsubmit=\"return confirm('Xóa bản nháp BM-07 này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-danger' name='delete_bm07' value='1'>Xóa bản nháp</button></form>";
-        echo "<a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base) . "'>Danh sách BM-07</a></div>";
         echo "<div class='card'><div class='card-header'><strong>Lịch sử trình và phê duyệt</strong></div><div class='table-responsive'><table class='table mb-0'><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Ý kiến</th></tr></thead><tbody>";
         $historyLabels = ['created' => 'Tạo kế hoạch', 'submitted' => 'Trình duyệt', 'approved' => 'Phê duyệt', 'rejected' => 'Từ chối'];
         foreach ($DB->request(['FROM' => PluginDepartmentassetsBm07::APPROVALS, 'WHERE' => ['bm07_plans_id' => $id], 'ORDER' => 'id ASC']) as $a) {
