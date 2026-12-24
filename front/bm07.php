@@ -19,6 +19,10 @@ if ($id && !PluginDepartmentassetsBm07::canView($row)) {
 $message = '';
 $error = '';
 $activeEntity = (int) ($_SESSION['glpiactive_entity'] ?? -1);
+$creatorId = (int) Session::getLoginUserID();
+$defaultOrigin = Dropdown::getDropdownName('glpi_entities', $activeEntity);
+$defaultCreatorName = getUserName($creatorId);
+$today = date('Y-m-d');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $now = date('Y-m-d H:i:s');
@@ -35,6 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $scope = trim((string) ($_POST['scope_text'] ?? ''));
         $method = trim((string) ($_POST['method_text'] ?? ''));
         $committee = trim((string) ($_POST['committee_text'] ?? ''));
+        if (!$isEdit) {
+            $origin = $origin !== '' ? $origin : $defaultOrigin;
+            $planDate = $planDate !== '' ? $planDate : $today;
+            $committee = $committee !== '' ? $committee : $defaultCreatorName;
+        }
         $validDate = function ($v) {
             return $v === '' || (DateTime::createFromFormat('!Y-m-d', $v)
                 && DateTime::createFromFormat('!Y-m-d', $v)->format('Y-m-d') === $v);
@@ -168,7 +177,7 @@ if (!$id && !isset($_GET['new'])) {
     if (!$row && !$isNew) Html::displayNotFoundError();
     if ($row) {
         $statusLabels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
-        echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap'><div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div>(BM07/QT-TSCĐ)</div></div><strong>" . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong></div>";
+        echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap align-items-center'><strong>Trạng thái: " . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong><a class='btn btn-outline-primary btn-sm' href='" . plugin_departmentassets_bm07_e($base . '?id=' . $id . '&print=1') . "' target='_blank' rel='noopener'>Xuất PDF</a></div>";
         echo "<div class='row mt-3'><div class='col-md-4'><strong>Người tạo:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['created_by'])) . "<br><strong>Ngày tạo:</strong> " . plugin_departmentassets_bm07_e($row['date_creation']) . "</div>";
         if (!empty($row['submitted_by'])) {
             echo "<div class='col-md-4'><strong>Người trình duyệt:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['submitted_by'])) . "<br><strong>Ngày trình:</strong> " . plugin_departmentassets_bm07_e($row['submitted_at']) . "</div>";
@@ -177,6 +186,48 @@ if (!$id && !isset($_GET['new'])) {
             echo "<div class='col-md-4'><strong>Người duyệt/từ chối:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['approved_by'])) . "<br><strong>Ngày quyết định:</strong> " . plugin_departmentassets_bm07_e($row['approved_at']) . "</div>";
         }
         echo "</div></div></div>";
+    }
+    if ($row && isset($_GET['print'])) {
+        $dateText = function ($value) {
+            if (!$value || $value === '0000-00-00') return '____ / ____ / ______';
+            $time = strtotime($value);
+            return $time ? date('d / m / Y', $time) : '____ / ____ / ______';
+        };
+        $scopeHtml = trim((string) $row['scope_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['scope_text'])) : '&nbsp;';
+        $methodHtml = trim((string) $row['method_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['method_text'])) : '&nbsp;';
+        echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>' . plugin_departmentassets_bm07_e($row['code']) . ' - BM07</title><style>
+        @page { size: A4 portrait; margin: 0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #000; background: #fff; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.45; }
+        .paper { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 25mm 25mm 20mm; background: #fff; }
+        .rule { width: 62%; margin: 0 auto; border-top: 1px dashed #222; height: 0; }
+        .title { margin: 4mm 0 0; text-align: center; font-size: 14pt; font-weight: bold; }
+        .code { margin: 0 0 4mm; text-align: center; font-weight: bold; }
+        .field { margin-top: 5mm; }
+        .writing { min-height: 16mm; margin-top: 4mm; border-bottom: 1px solid #111; padding-bottom: 2mm; }
+        .signatures { margin-top: 27mm; }
+        .sign-left { width: 52%; }
+        .sign-line { width: 48%; border-bottom: 1px solid #111; margin-top: 22mm; }
+        .caption { font-style: italic; margin-top: 1mm; }
+        .approval { margin-top: 12mm; }
+        .sign-row { display: flex; justify-content: space-between; margin: 27mm 8mm 0 12mm; text-align: center; }
+        .sign-cell { width: 42%; }
+        .sign-cell .line { border-bottom: 1px solid #111; height: 1px; margin-bottom: 1mm; }
+        .toolbar { padding: 12px; text-align: center; font-family: Arial, sans-serif; }
+        @media print { .toolbar { display: none; } .paper { margin: 0; } }
+        @media screen { body { background: #e9ecef; } .paper { box-shadow: 0 1px 8px #999; } }
+        </style></head><body><div class="toolbar"><button onclick="window.print()">In / Lưu thành PDF</button></div><main class="paper">'
+        . '<div class="rule"></div><h1 class="title">KẾ HOẠCH KIỂM KÊ TÀI SẢN</h1><div class="code">(BM07/QT-TSCĐ)</div><div class="rule"></div>'
+        . '<div class="field">Phòng khởi xướng: ' . plugin_departmentassets_bm07_e($row['originating_department']) . '</div>'
+        . '<div class="field">Ngày lập kế hoạch: ' . $dateText($row['plan_date']) . '</div>'
+        . '<div class="field">Phạm vi kiểm kê:<div class="writing">' . $scopeHtml . '</div></div>'
+        . '<div class="field">Phương pháp kiểm kê:<div class="writing">' . $methodHtml . '</div></div>'
+        . '<div class="field">Thời gian thực hiện:<div style="margin-top:4mm">Từ ' . $dateText($row['start_date']) . ' đến ' . $dateText($row['end_date']) . '</div></div>'
+        . '<div class="field">Ban kiểm kê: ' . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . '</div>'
+        . '<div class="signatures"><div class="sign-left"><strong>Ban kiểm kê</strong><div class="sign-line"></div><div class="caption">(Chữ ký)</div></div>'
+        . '<div class="approval"><strong>Phê duyệt:</strong><div class="sign-row"><div class="sign-cell"><div class="line"></div><div class="caption">(Chữ ký Lãnh đạo)</div></div><div class="sign-cell"><div class="line"></div><div class="caption">(Ngày)</div></div></div></div></div>'
+        . '</main><script>window.addEventListener("load", function(){ window.print(); });</script></body></html>';
+        exit;
     }
     $postedForm = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_bm07']);
     $v = function($key, $default = '') use ($row, $postedForm) {
@@ -188,20 +239,38 @@ if (!$id && !isset($_GET['new'])) {
     if ($editable) {
         echo "<div class='card mb-3'><div class='card-body'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
         echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
-        echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', 'Phòng Kế toán') . "'></div>";
-        echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date') . "'></div>";
+        echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', $defaultOrigin) . "'></div>";
+        echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date', $today) . "'></div>";
         echo "<div class='col-12'><label class='form-label'>Phạm vi kiểm kê</label><textarea class='form-control' name='scope_text' rows='2'>" . $v('scope_text') . "</textarea></div>";
         echo "<div class='col-12'><label class='form-label'>Phương pháp kiểm kê</label><textarea class='form-control' name='method_text' rows='2'>" . $v('method_text') . "</textarea></div>";
         echo "<div class='col-md-3'><label class='form-label'>Thời gian thực hiện - Từ</label><input class='form-control' type='date' name='start_date' value='" . $v('start_date') . "'></div>";
         echo "<div class='col-md-3'><label class='form-label'>Đến</label><input class='form-control' type='date' name='end_date' value='" . $v('end_date') . "'></div>";
-        echo "<div class='col-md-6'><label class='form-label'>Ban kiểm kê</label><textarea class='form-control' name='committee_text' rows='2' placeholder='Thành phần Ban kiểm kê (nếu cần)'>" . $v('committee_text') . "</textarea></div>";
+        echo "<div class='col-md-6'><label class='form-label'>Ban kiểm kê</label><input class='form-control' name='committee_text' value='" . $v('committee_text', $defaultCreatorName) . "'></div>";
         echo "<div class='col-md-6'><div class='alert alert-info mb-0'>Một kế hoạch BM07 có thể liên kết nhiều đợt kiểm kê. Chọn BM07 đã phê duyệt khi tạo đợt kiểm kê.</div></div>";
         echo "<div class='col-12'><button class='btn btn-primary' name='save_bm07' value='1'>Lưu bản nháp</button> <a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base . ($id ? '?id=' . $id : '')) . "'>Hủy</a></div></div></form></div></div>";
     } elseif ($row) {
-        $fields = ['Phòng khởi xướng' => $row['originating_department'], 'Ngày lập kế hoạch' => $row['plan_date'], 'Phạm vi kiểm kê' => $row['scope_text'], 'Phương pháp kiểm kê' => $row['method_text'], 'Thời gian thực hiện' => ($row['start_date'] ?: '—') . ' đến ' . ($row['end_date'] ?: '—'), 'Ban kiểm kê' => $row['committee_text']];
-        echo "<div class='card mb-3'><div class='card-body'><h3 class='text-center'>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><p class='text-center'>(BM07/QT-TSCĐ)</p><hr>";
-        foreach ($fields as $label => $value) echo "<p><strong>" . plugin_departmentassets_bm07_e($label) . ":</strong><br>" . nl2br(plugin_departmentassets_bm07_e($value ?: '—')) . "</p>";
-        echo "<div class='row mt-5'><div class='col-6 text-center'><strong>Ban kiểm kê</strong><p class='mt-5'>(Chữ ký)</p></div><div class='col-6 text-center'><strong>Phê duyệt</strong><p class='mt-5'>(Chữ ký Lãnh đạo) &nbsp;&nbsp; (Ngày)</p></div></div></div></div>";
+        $dateText = function ($value) {
+            if (!$value || $value === '0000-00-00') return '____ / ____ / ______';
+            $time = strtotime($value);
+            return $time ? date('d / m / Y', $time) : '____ / ____ / ______';
+        };
+        echo "<style>
+        .bm07-paper-preview { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 22mm 25mm; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.45; box-shadow: 0 1px 8px #bbb; }
+        .bm07-paper-preview .rule { width: 62%; margin: 0 auto; border-top: 1px dashed #222; }
+        .bm07-paper-preview h3 { margin: 4mm 0 0; text-align: center; font-size: 14pt; font-weight: bold; }
+        .bm07-paper-preview .form-code { text-align: center; font-weight: bold; margin-bottom: 4mm; }
+        .bm07-paper-preview .field { margin-top: 5mm; }
+        .bm07-paper-preview .writing { min-height: 16mm; border-bottom: 1px solid #111; margin-top: 4mm; }
+        .bm07-paper-preview .signature { margin-top: 27mm; }
+        </style>";
+        echo "<div class='bm07-paper-preview'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
+        echo "<div class='field'>Phòng khởi xướng: " . plugin_departmentassets_bm07_e($row['originating_department']) . "</div>";
+        echo "<div class='field'>Ngày lập kế hoạch: " . $dateText($row['plan_date']) . "</div>";
+        echo "<div class='field'>Phạm vi kiểm kê:<div class='writing'>" . (trim((string) $row['scope_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['scope_text'])) : '&nbsp;') . "</div></div>";
+        echo "<div class='field'>Phương pháp kiểm kê:<div class='writing'>" . (trim((string) $row['method_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['method_text'])) : '&nbsp;') . "</div></div>";
+        echo "<div class='field'>Thời gian thực hiện:<div style='margin-top:4mm'>Từ " . $dateText($row['start_date']) . " đến " . $dateText($row['end_date']) . "</div></div>";
+        echo "<div class='field'>Ban kiểm kê: " . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . "</div>";
+        echo "<div class='signature'><strong>Ban kiểm kê</strong><div style='width:48%;border-bottom:1px solid #111;margin-top:22mm'></div><em>(Chữ ký)</em><div style='margin-top:12mm'><strong>Phê duyệt:</strong><div class='row' style='margin:27mm 8mm 0 12mm;text-align:center'><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Chữ ký Lãnh đạo)</em></div><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Ngày)</em></div></div></div></div></div>";
     }
     if ($row) {
         echo "<div class='card mb-3'><div class='card-header'><strong>Các đợt kiểm kê liên kết</strong></div><div class='table-responsive'><table class='table table-sm mb-0'><thead><tr><th>Mã đợt</th><th>Tên đợt</th><th>BM08</th></tr></thead><tbody>";
