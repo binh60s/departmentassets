@@ -178,6 +178,7 @@ if ($row && isset($_GET['print'])) {
         @media screen { body { background: #e9ecef; } .paper { box-shadow: 0 1px 8px #999; } }
         </style></head><body><div class="toolbar"><button onclick="window.print()">In / Lưu thành PDF</button></div><main class="paper">'
         . '<div class="rule"></div><h1 class="title">KẾ HOẠCH KIỂM KÊ TÀI SẢN</h1><div class="code">(BM07/QT-TSCĐ)</div><div class="rule"></div>'
+        . '<div class="field"><strong>Mã BM-07:</strong> ' . plugin_departmentassets_bm07_e($row['code']) . '</div>'
         . '<div class="field"><strong>Phòng khởi xướng:</strong> ' . plugin_departmentassets_bm07_e($row['originating_department']) . '</div>'
         . '<div class="field"><strong>Ngày lập kế hoạch:</strong> ' . $dateText($row['plan_date']) . '</div>'
         . '<div class="field"><strong>Phạm vi kiểm kê:</strong><div class="writing">' . $scopeHtml . '</div></div>'
@@ -276,6 +277,7 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-paper-preview .signature { margin-top: 27mm; }
         </style>";
         echo "<div class='bm07-paper-preview'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
+        echo "<div class='field'><strong>Mã BM-07:</strong> " . plugin_departmentassets_bm07_e($row['code']) . "</div>";
         echo "<div class='field'><strong>Phòng khởi xướng:</strong> " . plugin_departmentassets_bm07_e($row['originating_department']) . "</div>";
         echo "<div class='field'><strong>Ngày lập kế hoạch:</strong> " . $dateText($row['plan_date']) . "</div>";
         echo "<div class='field'><strong>Phạm vi kiểm kê:</strong><div class='writing'>" . (trim((string) $row['scope_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['scope_text'])) : '&nbsp;') . "</div></div>";
