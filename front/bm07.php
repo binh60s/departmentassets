@@ -208,7 +208,7 @@ if (!$id && !isset($_GET['new'])) {
         $found = true;
         $labels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
         echo "<tr><td><a href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>" . plugin_departmentassets_bm07_e($item['code']) . "</a></td>";
-        echo "<td>" . plugin_departmentassets_bm07_e($item['originating_department']) . "</td><td>" . plugin_departmentassets_bm07_e($item['plan_date'] ?: '—') . "</td>";
+        echo "<td>" . plugin_departmentassets_bm07_e($item['originating_department']) . "</td><td>" . plugin_departmentassets_bm07_e(!empty($item['plan_date']) ? date('d/m/Y', strtotime($item['plan_date'])) : '—') . "</td>";
         echo "<td>" . plugin_departmentassets_bm07_e(Dropdown::getDropdownName('glpi_entities', (int) $item['entities_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($labels[$item['status']] ?? $item['status']) . "</td><td><a class='btn btn-sm btn-outline-primary' href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>Mở</a></td></tr>";
     }
     if (!$found) echo "<tr><td colspan='6' class='text-center text-muted'>Chưa có kế hoạch BM-07 trong Entity được phép truy cập.</td></tr>";
@@ -238,7 +238,20 @@ if (!$id && !isset($_GET['new'])) {
         return plugin_departmentassets_bm07_e(is_scalar($value) ? $value : $default);
     };
     if ($editable) {
-        echo "<div class='card mb-3'><div class='card-body'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
+        echo "<style>
+        .bm07-editor { width:210mm; max-width:100%; min-height:297mm; margin:0 auto; padding:22mm 25mm; background:#fff; color:#000; font-family:'Times New Roman',Times,serif; font-size:12pt; line-height:1.45; box-shadow:0 1px 8px #bbb; }
+        .bm07-editor .rule { width:62%; margin:0 auto; border-top:1px dashed #222; }
+        .bm07-editor h3 { margin:4mm 0 0; text-align:center; font-size:14pt; font-weight:bold; }
+        .bm07-editor .form-code { text-align:center; font-weight:bold; margin-bottom:4mm; }
+        .bm07-editor .row.g-3 { display:block; }
+        .bm07-editor .row.g-3 > [class*='col-'] { width:100%; max-width:100%; margin:5mm 0 0; }
+        .bm07-editor .form-label { display:block; margin-bottom:1mm; font-weight:normal; }
+        .bm07-editor .form-control { border:0; border-bottom:1px solid #111; border-radius:0; background:transparent; color:#000; box-shadow:none; font-family:inherit; font-size:12pt; padding:1mm 0; }
+        .bm07-editor textarea.form-control { min-height:16mm; }
+        .bm07-editor .editor-actions { margin-top:10mm; }
+        @media screen { .bm07-editor { margin-bottom:20px; } }
+        </style><div class='bm07-editor'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
+        echo "<div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
         echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
         echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', $defaultOrigin) . "'></div>";
         echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date', $today) . "'></div>";
@@ -247,8 +260,7 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='col-md-3'><label class='form-label'>Thời gian thực hiện - Từ</label><input class='form-control' type='date' name='start_date' value='" . $v('start_date') . "'></div>";
         echo "<div class='col-md-3'><label class='form-label'>Đến</label><input class='form-control' type='date' name='end_date' value='" . $v('end_date') . "'></div>";
         echo "<div class='col-md-6'><label class='form-label'>Ban kiểm kê</label><input class='form-control' name='committee_text' value='" . $v('committee_text', $defaultCreatorName) . "'></div>";
-        echo "<div class='col-md-6'><div class='alert alert-info mb-0'>Một kế hoạch BM07 có thể liên kết nhiều đợt kiểm kê. Chọn BM07 đã phê duyệt khi tạo đợt kiểm kê.</div></div>";
-        echo "<div class='col-12'><button class='btn btn-primary' name='save_bm07' value='1'>Lưu bản nháp</button> <a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base . ($id ? '?id=' . $id : '')) . "'>Hủy</a></div></div></form></div></div>";
+        echo "<div class='col-12 editor-actions'><button class='btn btn-primary' name='save_bm07' value='1'>Lưu bản nháp</button> <a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base . ($id ? '?id=' . $id : '')) . "'>Hủy</a></div></div></form></div>";
     } elseif ($row) {
         $dateText = function ($value) {
             if (!$value || $value === '0000-00-00') return '____ / ____ / ______';
