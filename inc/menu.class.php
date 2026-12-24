@@ -24,6 +24,8 @@ class PluginDepartmentassetsMenu extends CommonGLPI
         $inventoryUrl = Plugin::getWebDir('departmentassets', false)
             . '/front/inventories.php';
 
+        $bm07Url = Plugin::getWebDir('departmentassets', false) . '/front/bm07.php';
+
         $menu = [
             'is_multi_entries' => true,
             'plugindepartmentassetsmenu' => [
@@ -45,6 +47,15 @@ class PluginDepartmentassetsMenu extends CommonGLPI
                 'links' => [
                     'search' => $inventoryUrl,
                 ],
+            ];
+        }
+
+        if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_VIEW)) {
+            $menu['departmentassets_bm07'] = [
+                'title' => 'Kế hoạch kiểm kê (BM-07)',
+                'page' => $bm07Url,
+                'icon' => 'ti ti-file-description',
+                'links' => ['search' => $bm07Url],
             ];
         }
 
