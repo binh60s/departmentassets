@@ -85,7 +85,7 @@ class PluginDepartmentassetsBm07
     public static function canEdit($row)
     {
         return self::canView($row)
-            && $row['status'] === 'draft'
+            && in_array($row['status'], ['draft', 'rejected'], true)
             && PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE);
     }
 
