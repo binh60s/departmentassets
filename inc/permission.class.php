@@ -227,8 +227,10 @@ class PluginDepartmentassetsPermission
                 'LIMIT' => 1,
             ])->current();
             if ($current) {
+                $bm07All = self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE
+                    | self::BM07_DELETE | self::BM07_SUBMIT | self::BM07_APPROVE | self::BM07_MANAGE;
                 $DB->update('glpi_profilerights', [
-                    'rights' => ((int) $current['rights']) | self::RIGHT_NOTE_CREATE,
+                    'rights' => ((int) $current['rights']) | self::RIGHT_NOTE_CREATE | $bm07All,
                 ], ['profiles_id' => (int) $row['profiles_id'], 'name' => $rightName]);
             }
         }
