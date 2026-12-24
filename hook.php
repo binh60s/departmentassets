@@ -57,31 +57,59 @@ function plugin_departmentassets_uninstall()
     return true;
 }
 
-
 /**
- * Add a dedicated configuration column to the CCDC Generic Object list.
- * Uses its existing comment field; no Generic Objects schema change is required.
+ * Add plugin search options:
+ * - Connected computer for Peripheral, through GLPI's computers_items relation.
+ * - Configuration/comment for the CCDC Generic Object.
  */
 function plugin_departmentassets_getAddSearchOptionsNew($itemtype)
 {
     global $DB;
-    if (!class_exists($itemtype)) {
-        return [];
+
+    $options = [];
+
+    if ($itemtype === 'Peripheral') {
+        $options[] = [
+            'id'            => 9501,
+            'table'         => 'glpi_computers',
+            'field'         => 'name',
+            'name'          => __('Máy tính đang kết nối'),
+            'datatype'      => 'itemlink',
+            'forcegroupby'  => true,
+            'massiveaction' => false,
+            'joinparams'    => [
+                'beforejoin' => [
+                    'table'      => 'glpi_computers_items',
+                    'joinparams' => [
+                        'jointype'          => 'itemtype_item',
+                        'specific_itemtype' => 'Peripheral',
+                    ],
+                ],
+            ],
+        ];
     }
+
+    if (!class_exists($itemtype)) {
+        return $options;
+    }
+
     $item = getItemForItemtype($itemtype);
     if (!$item || !method_exists($item, 'getTable')
         || $item->getTable() !== 'glpi_plugin_genericobject_ccdcbanghes'
         || !$DB->fieldExists('glpi_plugin_genericobject_ccdcbanghes', 'comment')) {
-        return [];
+        return $options;
     }
-    return [[
-        'id' => 9002,
-        'table' => 'glpi_plugin_genericobject_ccdcbanghes',
-        'field' => 'comment',
-        'name' => 'Cấu hình/Thông số',
-        'datatype' => 'text',
-        'massiveaction' => false,
-        'nosearch' => false,
-        'nodisplay' => false,
-    ]];
+
+    $options[] = [
+        'id'           => 9002,
+        'table'        => 'glpi_plugin_genericobject_ccdcbanghes',
+        'field'        => 'comment',
+        'name'         => 'Cấu hình/Thông số',
+        'datatype'     => 'text',
+        'massiveaction'=> false,
+        'nosearch'     => false,
+        'nodisplay'    => false,
+    ];
+
+    return $options;
 }
