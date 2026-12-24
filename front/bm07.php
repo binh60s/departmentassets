@@ -35,7 +35,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $scope = trim((string) ($_POST['scope_text'] ?? ''));
         $method = trim((string) ($_POST['method_text'] ?? ''));
         $committee = trim((string) ($_POST['committee_text'] ?? ''));
-        $inventoryId = max(0, (int) ($_POST['inventories_id'] ?? 0));
         $validDate = function ($v) {
             return $v === '' || (DateTime::createFromFormat('!Y-m-d', $v)
                 && DateTime::createFromFormat('!Y-m-d', $v)->format('Y-m-d') === $v);
@@ -54,7 +53,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'start_date' => $start !== '' ? $start : null,
                 'end_date' => $end !== '' ? $end : null,
                 'committee_text' => $committee,
-                'inventories_id' => $inventoryId,
                 'date_mod' => $now
             ];
             if ($isEdit) {
@@ -187,9 +185,6 @@ if (!$id && !isset($_GET['new'])) {
             : ($row[$key] ?? $default);
         return plugin_departmentassets_bm07_e(is_scalar($value) ? $value : $default);
     };
-    $selectedInventoryId = $postedForm
-        ? (int) ($_POST['inventories_id'] ?? 0)
-        : (int) ($row['inventories_id'] ?? 0);
     if ($editable) {
         echo "<div class='card mb-3'><div class='card-body'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
         echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
@@ -200,13 +195,7 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='col-md-3'><label class='form-label'>Thời gian thực hiện - Từ</label><input class='form-control' type='date' name='start_date' value='" . $v('start_date') . "'></div>";
         echo "<div class='col-md-3'><label class='form-label'>Đến</label><input class='form-control' type='date' name='end_date' value='" . $v('end_date') . "'></div>";
         echo "<div class='col-md-6'><label class='form-label'>Ban kiểm kê</label><textarea class='form-control' name='committee_text' rows='2' placeholder='Thành phần Ban kiểm kê (nếu cần)'>" . $v('committee_text') . "</textarea></div>";
-        echo "<div class='col-md-6'><label class='form-label'>Liên kết đợt kiểm kê (không bắt buộc)</label><select class='form-select' name='inventories_id'><option value='0'>Không liên kết</option>";
-        foreach ($DB->request(['FROM' => 'glpi_plugin_departmentassets_inventories', 'ORDER' => 'id DESC']) as $inv) {
-            if (!Session::haveAccessToEntity((int) $inv['entities_id'])) continue;
-            $sel = $selectedInventoryId === (int) $inv['id'] ? ' selected' : '';
-            echo "<option value='" . (int) $inv['id'] . "'" . $sel . ">" . plugin_departmentassets_bm07_e($inv['code'] . ' – ' . $inv['name']) . "</option>";
-        }
-        echo "</select><small class='form-text text-muted'>Liên kết chỉ để tham chiếu, không thay đổi Snapshot hoặc phạm vi tài sản.</small></div>";
+        echo "<div class='col-md-6'><div class='alert alert-info mb-0'>Một kế hoạch BM07 có thể liên kết nhiều đợt kiểm kê. Chọn BM07 đã phê duyệt khi tạo đợt kiểm kê.</div></div>";
         echo "<div class='col-12'><button class='btn btn-primary' name='save_bm07' value='1'>Lưu bản nháp</button> <a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base . ($id ? '?id=' . $id : '')) . "'>Hủy</a></div></div></form></div></div>";
     } elseif ($row) {
         $fields = ['Phòng khởi xướng' => $row['originating_department'], 'Ngày lập kế hoạch' => $row['plan_date'], 'Phạm vi kiểm kê' => $row['scope_text'], 'Phương pháp kiểm kê' => $row['method_text'], 'Thời gian thực hiện' => ($row['start_date'] ?: '—') . ' đến ' . ($row['end_date'] ?: '—'), 'Ban kiểm kê' => $row['committee_text']];

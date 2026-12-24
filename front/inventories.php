@@ -66,6 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_inventory'])) 
         } elseif (!$validStart || !$validEnd || ($start !== '' && $end !== '' && $end < $start)) {
             $message = 'Ngày bắt đầu hoặc ngày kết thúc không hợp lệ. Ngày kết thúc phải từ ngày bắt đầu trở đi.';
             $messageType = 'danger';
+        } elseif ($bm07PlanId > 0 && !(int) ($DB->request(['COUNT' => 'cpt', 'FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['id' => $bm07PlanId, 'status' => 'approved', 'entities_id' => $activeEntity]])->current()['cpt']) {
+            $message = 'BM07 được chọn không hợp lệ hoặc chưa được phê duyệt trong Entity hiện tại.';
+            $messageType = 'danger';
         } else {
             $transactionStarted = false;
             try {
