@@ -233,6 +233,35 @@ class PluginDepartmentassetsPermission
             }
         }
 
+        // BM-07 defaults: Head-Manager can administer the full workflow;
+        // department heads can prepare and submit plans but cannot approve their own.
+        foreach ($DB->request([
+            'SELECT' => ['id', 'name'],
+            'FROM' => 'glpi_profiles',
+        ]) as $profile) {
+            $profileName = mb_strtolower(trim((string) $profile['name']), 'UTF-8');
+            $grant = 0;
+            if ($profileName === 'head-manager') {
+                $grant = self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE
+                    | self::BM07_DELETE | self::BM07_SUBMIT | self::BM07_APPROVE | self::BM07_MANAGE;
+            } elseif ($profileName === 'trưởng phòng') {
+                $grant = self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE | self::BM07_SUBMIT;
+            }
+            if ($grant) {
+                $current = $DB->request([
+                    'SELECT' => ['rights'],
+                    'FROM' => 'glpi_profilerights',
+                    'WHERE' => ['profiles_id' => (int) $profile['id'], 'name' => $rightName],
+                    'LIMIT' => 1,
+                ])->current();
+                if ($current) {
+                    $DB->update('glpi_profilerights', [
+                        'rights' => ((int) $current['rights']) | $grant,
+                    ], ['profiles_id' => (int) $profile['id'], 'name' => $rightName]);
+                }
+            }
+        }
+
         ProfileRight::cleanAllPossibleRights();
 
         // Refresh the currently logged-in profile after an in-place plugin upgrade.
