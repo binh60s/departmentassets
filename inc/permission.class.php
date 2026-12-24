@@ -202,7 +202,7 @@ class PluginDepartmentassetsPermission
                     | self::RIGHT_DELETE | self::RIGHT_CONFIRM | self::RIGHT_UNLOCK
                     | self::RIGHT_NOTE_CREATE | $preparerRights;
                 $rights &= ~($approvalRights | self::BM07_MANAGE);
-            } elseif ($profileName === 'trưởng phòng')
+            } elseif ($profileName === 'trưởng phòng') {
                 $rights |= self::RIGHT_VIEW | self::RIGHT_CONFIRM
                     | self::RIGHT_NOTE_CREATE | $preparerRights;
                 $rights &= ~$approvalRights;
