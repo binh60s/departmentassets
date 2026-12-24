@@ -147,47 +147,7 @@ if (isset($_GET['submitted'])) $message = 'BM07 đã được trình duyệt và
 if (isset($_GET['decision'])) $message = $_GET['decision'] === 'approved' ? 'BM-07 đã được phê duyệt.' : 'BM-07 đã bị từ chối.';
 if ($error) $message = $error;
 
-Html::header('Kế hoạch kiểm kê tài sản (BM-07)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_bm07');
-echo "<div class='container-fluid'>";
-echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><a class='btn btn-secondary' href='inventories.php'>Quản lý kiểm kê</a></div>";
-if ($message) echo "<div class='alert alert-" . ($error ? 'danger' : 'info') . "'>" . plugin_departmentassets_bm07_e($message) . "</div>";
-
-if (!$id && !isset($_GET['new'])) {
-    if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_CREATE)
-        && Session::haveAccessToEntity($activeEntity)) {
-        echo "<a class='btn btn-primary mb-3' href='" . plugin_departmentassets_bm07_e($base . '?new=1') . "'>Tạo BM-07</a>";
-    }
-    echo "<div class='table-responsive'><table class='table table-hover table-striped'><thead><tr><th>Mã BM-07</th><th>Phòng khởi xướng</th><th>Ngày lập</th><th>Entity</th><th>Trạng thái</th><th></th></tr></thead><tbody>";
-    $found = false;
-    foreach ($DB->request(['FROM' => PluginDepartmentassetsBm07::TABLE, 'ORDER' => 'id DESC']) as $item) {
-        if (!Session::haveAccessToEntity((int) $item['entities_id'])
-            || !PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_VIEW)) continue;
-        $found = true;
-        $labels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
-        echo "<tr><td><a href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>" . plugin_departmentassets_bm07_e($item['code']) . "</a></td>";
-        echo "<td>" . plugin_departmentassets_bm07_e($item['originating_department']) . "</td><td>" . plugin_departmentassets_bm07_e($item['plan_date'] ?: '—') . "</td>";
-        echo "<td>" . plugin_departmentassets_bm07_e(Dropdown::getDropdownName('glpi_entities', (int) $item['entities_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($labels[$item['status']] ?? $item['status']) . "</td><td><a class='btn btn-sm btn-outline-primary' href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>Mở</a></td></tr>";
-    }
-    if (!$found) echo "<tr><td colspan='6' class='text-center text-muted'>Chưa có kế hoạch BM-07 trong Entity được phép truy cập.</td></tr>";
-    echo "</tbody></table></div>";
-} else {
-    $row = PluginDepartmentassetsBm07::get($id);
-    $isNew = isset($_GET['new']) && !$row;
-    $editable = $isNew ? PluginDepartmentassetsBm07::canCreate($activeEntity) : PluginDepartmentassetsBm07::canEdit($row);
-    if (!$row && !$isNew) Html::displayNotFoundError();
-    if ($row) {
-        $statusLabels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
-        echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap align-items-center'><strong>Trạng thái: " . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong><a class='btn btn-outline-primary btn-sm' href='" . plugin_departmentassets_bm07_e($base . '?id=' . $id . '&print=1') . "' target='_blank' rel='noopener'>Xuất PDF</a></div>";
-        echo "<div class='row mt-3'><div class='col-md-4'><strong>Người tạo:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['created_by'])) . "<br><strong>Ngày tạo:</strong> " . plugin_departmentassets_bm07_e($row['date_creation']) . "</div>";
-        if (!empty($row['submitted_by'])) {
-            echo "<div class='col-md-4'><strong>Người trình duyệt:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['submitted_by'])) . "<br><strong>Ngày trình:</strong> " . plugin_departmentassets_bm07_e($row['submitted_at']) . "</div>";
-        }
-        if (!empty($row['approved_by'])) {
-            echo "<div class='col-md-4'><strong>Người duyệt/từ chối:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['approved_by'])) . "<br><strong>Ngày quyết định:</strong> " . plugin_departmentassets_bm07_e($row['approved_at']) . "</div>";
-        }
-        echo "</div></div></div>";
-    }
-    if ($row && isset($_GET['print'])) {
+if ($row && isset($_GET['print'])) {
         $dateText = function ($value) {
             if (!$value || $value === '0000-00-00') return '____ / ____ / ______';
             $time = strtotime($value);
@@ -229,7 +189,48 @@ if (!$id && !isset($_GET['new'])) {
         . '</main><script>window.addEventListener("load", function(){ window.print(); });</script></body></html>';
         exit;
     }
-    $postedForm = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_bm07']);
+
+Html::header('Kế hoạch kiểm kê tài sản (BM-07)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_bm07');
+echo "<div class='container-fluid'>";
+echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><a class='btn btn-secondary' href='inventories.php'>Quản lý kiểm kê</a></div>";
+if ($message) echo "<div class='alert alert-" . ($error ? 'danger' : 'info') . "'>" . plugin_departmentassets_bm07_e($message) . "</div>";
+
+if (!$id && !isset($_GET['new'])) {
+    if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_CREATE)
+        && Session::haveAccessToEntity($activeEntity)) {
+        echo "<a class='btn btn-primary mb-3' href='" . plugin_departmentassets_bm07_e($base . '?new=1') . "'>Tạo BM-07</a>";
+    }
+    echo "<div class='table-responsive'><table class='table table-hover table-striped'><thead><tr><th>Mã BM-07</th><th>Phòng khởi xướng</th><th>Ngày lập</th><th>Entity</th><th>Trạng thái</th><th></th></tr></thead><tbody>";
+    $found = false;
+    foreach ($DB->request(['FROM' => PluginDepartmentassetsBm07::TABLE, 'ORDER' => 'id DESC']) as $item) {
+        if (!Session::haveAccessToEntity((int) $item['entities_id'])
+            || !PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_VIEW)) continue;
+        $found = true;
+        $labels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
+        echo "<tr><td><a href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>" . plugin_departmentassets_bm07_e($item['code']) . "</a></td>";
+        echo "<td>" . plugin_departmentassets_bm07_e($item['originating_department']) . "</td><td>" . plugin_departmentassets_bm07_e($item['plan_date'] ?: '—') . "</td>";
+        echo "<td>" . plugin_departmentassets_bm07_e(Dropdown::getDropdownName('glpi_entities', (int) $item['entities_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($labels[$item['status']] ?? $item['status']) . "</td><td><a class='btn btn-sm btn-outline-primary' href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>Mở</a></td></tr>";
+    }
+    if (!$found) echo "<tr><td colspan='6' class='text-center text-muted'>Chưa có kế hoạch BM-07 trong Entity được phép truy cập.</td></tr>";
+    echo "</tbody></table></div>";
+} else {
+    $row = PluginDepartmentassetsBm07::get($id);
+    $isNew = isset($_GET['new']) && !$row;
+    $editable = $isNew ? PluginDepartmentassetsBm07::canCreate($activeEntity) : PluginDepartmentassetsBm07::canEdit($row);
+    if (!$row && !$isNew) Html::displayNotFoundError();
+    if ($row) {
+        $statusLabels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
+        echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap align-items-center'><strong>Trạng thái: " . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong><a class='btn btn-outline-primary btn-sm' href='" . plugin_departmentassets_bm07_e($base . '?id=' . $id . '&print=1') . "' target='_blank' rel='noopener'>Xuất PDF</a></div>";
+        echo "<div class='row mt-3'><div class='col-md-4'><strong>Người tạo:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['created_by'])) . "<br><strong>Ngày tạo:</strong> " . plugin_departmentassets_bm07_e($row['date_creation']) . "</div>";
+        if (!empty($row['submitted_by'])) {
+            echo "<div class='col-md-4'><strong>Người trình duyệt:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['submitted_by'])) . "<br><strong>Ngày trình:</strong> " . plugin_departmentassets_bm07_e($row['submitted_at']) . "</div>";
+        }
+        if (!empty($row['approved_by'])) {
+            echo "<div class='col-md-4'><strong>Người duyệt/từ chối:</strong> " . plugin_departmentassets_bm07_e(getUserName((int) $row['approved_by'])) . "<br><strong>Ngày quyết định:</strong> " . plugin_departmentassets_bm07_e($row['approved_at']) . "</div>";
+        }
+        echo "</div></div></div>";
+    }
+        $postedForm = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_bm07']);
     $v = function($key, $default = '') use ($row, $postedForm) {
         $value = $postedForm && array_key_exists($key, $_POST)
             ? $_POST[$key]
