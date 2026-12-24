@@ -29,7 +29,7 @@ function plugin_version_departmentassets()
 {
     return [
         'name'         => 'Tài sản phòng ban',
-        'version'      => '1.0.40',
+        'version'      => '1.0.41',
         'author'       => 'TS24',
         'license'      => 'GPLv2+',
         'homepage'     => '',
