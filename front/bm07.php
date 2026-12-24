@@ -165,9 +165,9 @@ if ($row && isset($_GET['print'])) {
         .code { margin: 0 0 4mm; text-align: center; font-weight: bold; }
         .field { margin-top: 5mm; }
         .writing { min-height: 16mm; margin-top: 4mm; border-bottom: 1px solid #111; padding-bottom: 2mm; }
-        .signatures { margin-top: 27mm; }
+        .signatures { margin-top: 0; }
         .sign-left { width: 52%; }
-        .sign-line { width: 48%; border-bottom: 1px solid #111; margin-top: 22mm; }
+        .sign-line { width: 48%; border-bottom: 1px solid #111; margin-top: 18mm; }
         .caption { font-style: italic; margin-top: 1mm; }
         .approval { margin-top: 12mm; }
         .sign-row { display: flex; justify-content: space-between; margin: 27mm 8mm 0 12mm; text-align: center; }
@@ -184,7 +184,7 @@ if ($row && isset($_GET['print'])) {
         . '<div class="field"><strong>Phạm vi kiểm kê:</strong><div class="writing">' . $scopeHtml . '</div></div>'
         . '<div class="field"><strong>Phương pháp kiểm kê:</strong><div class="writing">' . $methodHtml . '</div></div>'
         . '<div class="field"><strong>Thời gian thực hiện:</strong><div style="margin-top:4mm">Từ ' . $dateText($row['start_date']) . ' đến ' . $dateText($row['end_date']) . '</div></div>'
-        . '<div class="signatures"><div class="sign-left"><strong>Ban kiểm kê:</strong> ' . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . '<div class="caption">(Chữ ký)</div></div>'
+        . '<div class="signatures"><div class="sign-left"><strong>Ban kiểm kê:</strong> ' . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . '<div class="sign-line"></div><div class="caption">(Chữ ký)</div></div>'
         . '<div class="approval"><strong>Phê duyệt:</strong><div class="sign-row"><div class="sign-cell"><div class="line"></div><div class="caption">(Chữ ký Lãnh đạo)</div></div><div class="sign-cell"><div class="line"></div><div class="caption">(Ngày)</div></div></div></div></div>'
         . '</main><script>window.addEventListener("load", function(){ window.print(); });</script></body></html>';
         exit;
@@ -274,7 +274,9 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-paper-preview .form-code { text-align: center; font-weight: bold; margin-bottom: 4mm; }
         .bm07-paper-preview .field { margin-top: 5mm; }
         .bm07-paper-preview .writing { min-height: 16mm; border-bottom: 1px solid #111; margin-top: 4mm; }
-        .bm07-paper-preview .signature { margin-top: 27mm; }
+        .bm07-paper-preview .signature { margin-top: 0; }
+        .bm07-paper-preview .signature-line { width: 48%; border-bottom: 1px solid #111; margin-top: 18mm; }
+        .bm07-paper-preview .signature-caption { margin-top: 1mm; font-style: italic; }
         </style>";
         echo "<div class='bm07-paper-preview'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
         echo "<div class='field'><strong>Mã BM-07:</strong> " . plugin_departmentassets_bm07_e($row['code']) . "</div>";
@@ -283,7 +285,7 @@ if (!$id && !isset($_GET['new'])) {
         echo "<div class='field'><strong>Phạm vi kiểm kê:</strong><div class='writing'>" . (trim((string) $row['scope_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['scope_text'])) : '&nbsp;') . "</div></div>";
         echo "<div class='field'><strong>Phương pháp kiểm kê:</strong><div class='writing'>" . (trim((string) $row['method_text']) !== '' ? nl2br(plugin_departmentassets_bm07_e($row['method_text'])) : '&nbsp;') . "</div></div>";
         echo "<div class='field'><strong>Thời gian thực hiện:</strong><div style='margin-top:4mm'>Từ " . $dateText($row['start_date']) . " đến " . $dateText($row['end_date']) . "</div></div>";
-        echo "<div class='signature'><strong>Ban kiểm kê:</strong> " . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . "<div style='margin-top:2mm'><em>(Chữ ký)</em></div><div style='margin-top:12mm'><strong>Phê duyệt:</strong><div class='row' style='margin:27mm 8mm 0 12mm;text-align:center'><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Chữ ký Lãnh đạo)</em></div><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Ngày)</em></div></div></div></div></div>";
+        echo "<div class='signature'><strong>Ban kiểm kê:</strong> " . plugin_departmentassets_bm07_e($row['committee_text'] ?: getUserName((int) $row['created_by'])) . "<div class='signature-line'></div><div class='signature-caption'>(Chữ ký)</div><div style='margin-top:12mm'><strong>Phê duyệt:</strong><div class='row' style='margin:27mm 8mm 0 12mm;text-align:center'><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Chữ ký Lãnh đạo)</em></div><div class='col-6'><div style='border-bottom:1px solid #111'></div><em>(Ngày)</em></div></div></div></div></div>";
     }
     if ($row) {
         echo "<div class='card mb-3'><div class='card-header'><strong>Các đợt kiểm kê liên kết</strong></div><div class='table-responsive'><table class='table table-sm mb-0'><thead><tr><th>Mã đợt</th><th>Tên đợt</th><th>BM08</th></tr></thead><tbody>";
