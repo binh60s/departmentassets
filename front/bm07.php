@@ -192,7 +192,7 @@ if ($row && isset($_GET['print'])) {
 
 Html::header('Kế hoạch kiểm kê tài sản (BM-07)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_bm07');
 echo "<div class='container-fluid'>";
-echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><div class='d-flex flex-wrap align-items-center gap-2'><a class='btn btn-secondary' href='inventories.php'>Danh sách đợt kiểm kê</a>";
+echo "<div class='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3'><h2>Kế hoạch kiểm kê tài sản (BM-07)</h2><div class='d-flex flex-wrap align-items-center gap-2'>";
 if ($row) {
     if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post' class='m-0'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình duyệt</button></form>";
     if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2 m-0'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button></form>";
