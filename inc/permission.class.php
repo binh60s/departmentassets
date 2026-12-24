@@ -24,26 +24,42 @@ class PluginDepartmentassetsPermission
     const BM07_DELETE = 8192;
     const BM07_SUBMIT = 16384;
     const BM07_APPROVE = 32768;
-    const BM07_MANAGE = 65536;
+    const BM07_MANAGE = 65536; // Legacy bit; no longer exposed.
+    const BM07_REJECT = 131072;
+
+    public static function getRightsGroups()
+    {
+        return [
+            'A. Đợt kiểm kê' => [
+                self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
+                self::RIGHT_CREATE => 'Tạo đợt kiểm kê',
+                self::RIGHT_MANAGE => 'Quản lý đợt: rà soát phạm vi, tạo Snapshot và chốt đợt',
+                self::RIGHT_DELETE => 'Xóa đợt kiểm kê và Snapshot',
+                self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
+                self::RIGHT_UNLOCK => 'Mở khóa Sheet đã xác nhận',
+                self::RIGHT_NOTE_CREATE => 'Tạo ý kiến phòng ban sau kiểm kê',
+            ],
+            'B. BM07 – Kế hoạch kiểm kê' => [
+                self::BM07_VIEW => 'Xem kế hoạch BM07',
+                self::BM07_CREATE => 'Tạo kế hoạch BM07',
+                self::BM07_UPDATE => 'Sửa bản nháp hoặc bản bị từ chối',
+                self::BM07_DELETE => 'Xóa bản nháp BM07',
+                self::BM07_SUBMIT => 'Trình duyệt BM07',
+                self::BM07_APPROVE => 'Phê duyệt BM07',
+                self::BM07_REJECT => 'Từ chối BM07',
+            ],
+        ];
+    }
 
     public static function getRightsDefinition()
     {
-        return [
-            self::RIGHT_VIEW    => 'Xem danh sách và chi tiết đợt kiểm kê',
-            self::RIGHT_CREATE  => 'Tạo đợt kiểm kê',
-            self::RIGHT_MANAGE  => 'Quản lý đợt: rà soát phạm vi, tạo Snapshot và chốt đợt',
-            self::RIGHT_DELETE  => 'Xóa đợt kiểm kê và Snapshot',
-            self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
-            self::RIGHT_UNLOCK  => 'Mở khóa Sheet đã xác nhận',
-            self::RIGHT_NOTE_CREATE => 'Tạo ý kiến phòng ban sau kiểm kê',
-            self::BM07_VIEW => 'BM-07: Xem kế hoạch kiểm kê',
-            self::BM07_CREATE => 'BM-07: Tạo kế hoạch',
-            self::BM07_UPDATE => 'BM-07: Sửa bản nháp',
-            self::BM07_DELETE => 'BM-07: Xóa bản nháp',
-            self::BM07_SUBMIT => 'BM-07: Trình phê duyệt',
-            self::BM07_APPROVE => 'BM-07: Phê duyệt kế hoạch',
-            self::BM07_MANAGE => 'BM-07: Quản lý toàn bộ kế hoạch',
-        ];
+        $definitions = [];
+        foreach (self::getRightsGroups() as $group) {
+            foreach ($group as $bit => $label) {
+                $definitions[$bit] = $label;
+            }
+        }
+        return $definitions;
     }
 
     public static function hasRight($right)
@@ -114,6 +130,10 @@ class PluginDepartmentassetsPermission
      * Register the right in GLPI and initialize sensible defaults once.
      * Existing user-configured rights are never overwritten on plugin updates.
      */
+    /**
+     * Register the plugin profile right and apply the agreed role defaults.
+     * Operational roles do not receive BM07 approval or rejection rights.
+     */
     public static function installRights()
     {
         global $DB;
@@ -129,144 +149,87 @@ class PluginDepartmentassetsPermission
             if (!ProfileRight::addProfileRights([$rightName])) {
                 return false;
             }
-
-            $allRights = self::RIGHT_VIEW
-                | self::RIGHT_CREATE
-                | self::RIGHT_MANAGE
-                | self::RIGHT_DELETE
-                | self::RIGHT_CONFIRM
-                | self::RIGHT_UNLOCK
-                | self::RIGHT_NOTE_CREATE
-                | self::BM07_VIEW
-                | self::BM07_CREATE
-                | self::BM07_UPDATE
-                | self::BM07_DELETE
-                | self::BM07_SUBMIT
-                | self::BM07_APPROVE
-                | self::BM07_MANAGE;
-
-            // Super-admin profiles are identified by GLPI's own profile UPDATE right.
-            foreach ($DB->request([
-                'SELECT' => ['profiles_id'],
-                'DISTINCT' => true,
-                'FROM' => 'glpi_profilerights',
-                'WHERE' => [
-                    'name' => 'profile',
-                    'rights' => ['&', UPDATE],
-                ],
-            ]) as $row) {
-                $DB->update('glpi_profilerights', ['rights' => $allRights], [
-                    'profiles_id' => (int) $row['profiles_id'],
-                    'name' => $rightName,
-                ]);
-            }
-
-            // TS24's named operational profiles receive the agreed defaults.
-            foreach ($DB->request([
-                'SELECT' => ['id', 'name'],
-                'FROM' => 'glpi_profiles',
-            ]) as $profile) {
-                $name = mb_strtolower(trim((string) $profile['name']), 'UTF-8');
-                $rights = null;
-
-                if ($name === 'head-manager') {
-                    $rights = $allRights;
-                } elseif ($name === 'trưởng phòng') {
-                    $rights = self::RIGHT_VIEW | self::RIGHT_CONFIRM | self::RIGHT_NOTE_CREATE | self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE | self::BM07_SUBMIT;
-                }
-
-                if ($rights !== null) {
-                    $DB->update('glpi_profilerights', ['rights' => $rights], [
-                        'profiles_id' => (int) $profile['id'],
-                        'name' => $rightName,
-                    ]);
-                }
-            }
-        } else {
-            // Add a zero-valued row for profiles created after the right was introduced.
-            foreach ($DB->request([
-                'SELECT' => ['id'],
-                'FROM' => 'glpi_profiles',
-            ]) as $profile) {
-                ProfileRight::fillProfileRights((int) $profile['id']);
-            }
         }
 
-        // Existing profiles keep their configured rights; only add the department-opinion
-        // create bit to the agreed operational roles and GLPI Super-Admins.
         foreach ($DB->request([
-            'SELECT' => ['id', 'name'],
+            'SELECT' => ['id'],
             'FROM' => 'glpi_profiles',
         ]) as $profile) {
-            $profileName = mb_strtolower(trim((string) $profile['name']), 'UTF-8');
-            if ($profileName === 'head-manager' || $profileName === 'trưởng phòng') {
-                $current = $DB->request([
-                    'SELECT' => ['rights'],
-                    'FROM' => 'glpi_profilerights',
-                    'WHERE' => ['profiles_id' => (int) $profile['id'], 'name' => $rightName],
-                    'LIMIT' => 1,
-                ])->current();
-                if ($current) {
-                    $DB->update('glpi_profilerights', [
-                        'rights' => ((int) $current['rights']) | self::RIGHT_NOTE_CREATE,
-                    ], ['profiles_id' => (int) $profile['id'], 'name' => $rightName]);
-                }
-            }
+            ProfileRight::fillProfileRights((int) $profile['id']);
         }
 
+        $allInventoryRights = self::RIGHT_VIEW | self::RIGHT_CREATE
+            | self::RIGHT_MANAGE | self::RIGHT_DELETE | self::RIGHT_CONFIRM
+            | self::RIGHT_UNLOCK | self::RIGHT_NOTE_CREATE;
+        $preparerRights = self::BM07_VIEW | self::BM07_CREATE
+            | self::BM07_UPDATE | self::BM07_DELETE | self::BM07_SUBMIT;
+        $approvalRights = self::BM07_APPROVE | self::BM07_REJECT;
+        $restrictedBm07Rights = $preparerRights | $approvalRights | self::BM07_MANAGE;
+
+        $superAdminIds = [];
         foreach ($DB->request([
             'SELECT' => ['profiles_id'],
             'DISTINCT' => true,
             'FROM' => 'glpi_profilerights',
-            'WHERE' => ['name' => 'profile', 'rights' => ['&', UPDATE]],
-        ]) as $row) {
-            $current = $DB->request([
-                'SELECT' => ['rights'],
-                'FROM' => 'glpi_profilerights',
-                'WHERE' => ['profiles_id' => (int) $row['profiles_id'], 'name' => $rightName],
-                'LIMIT' => 1,
-            ])->current();
-            if ($current) {
-                $bm07All = self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE
-                    | self::BM07_DELETE | self::BM07_SUBMIT | self::BM07_APPROVE | self::BM07_MANAGE;
-                $DB->update('glpi_profilerights', [
-                    'rights' => ((int) $current['rights']) | self::RIGHT_NOTE_CREATE | $bm07All,
-                ], ['profiles_id' => (int) $row['profiles_id'], 'name' => $rightName]);
-            }
+            'WHERE' => [
+                'name' => 'profile',
+                'rights' => ['&', UPDATE],
+            ],
+        ]) as $admin) {
+            $superAdminIds[(int) $admin['profiles_id']] = true;
         }
 
-        // BM-07 defaults: Head-Manager can administer the full workflow;
-        // department heads can prepare and submit plans but cannot approve their own.
         foreach ($DB->request([
             'SELECT' => ['id', 'name'],
             'FROM' => 'glpi_profiles',
         ]) as $profile) {
+            $profileId = (int) $profile['id'];
             $profileName = mb_strtolower(trim((string) $profile['name']), 'UTF-8');
-            $grant = 0;
-            if ($profileName === 'head-manager') {
-                $grant = self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE
-                    | self::BM07_DELETE | self::BM07_SUBMIT | self::BM07_APPROVE | self::BM07_MANAGE;
+            $current = $DB->request([
+                'SELECT' => ['rights'],
+                'FROM' => 'glpi_profilerights',
+                'WHERE' => ['profiles_id' => $profileId, 'name' => $rightName],
+                'LIMIT' => 1,
+            ])->current();
+            $rights = $current ? (int) $current['rights'] : 0;
+
+            if ($profileName === 'tổng giám đốc') {
+                // Business approver: BM07 view, approve and reject only.
+                $rights &= ~$restrictedBm07Rights;
+                $rights |= self::BM07_VIEW | $approvalRights;
+            } elseif ($profileName === 'head-manager') {
+                $rights |= self::RIGHT_VIEW | self::RIGHT_CREATE | self::RIGHT_MANAGE
+                    | self::RIGHT_DELETE | self::RIGHT_CONFIRM | self::RIGHT_UNLOCK
+                    | self::RIGHT_NOTE_CREATE | $preparerRights;
+                $rights &= ~$restrictedBm07Rights;
             } elseif ($profileName === 'trưởng phòng') {
-                $grant = self::BM07_VIEW | self::BM07_CREATE | self::BM07_UPDATE | self::BM07_SUBMIT;
+                $rights |= self::RIGHT_VIEW | self::RIGHT_CONFIRM
+                    | self::RIGHT_NOTE_CREATE | $preparerRights;
+                $rights &= ~$approvalRights;
+                $rights &= ~self::BM07_MANAGE;
+            } elseif (isset($superAdminIds[$profileId])) {
+                // Super-Admin retains technical administration, not business approval.
+                $rights |= $allInventoryRights | self::BM07_VIEW;
+                $rights &= ~$approvalRights;
+                $rights &= ~self::BM07_MANAGE;
             }
-            if ($grant) {
-                $current = $DB->request([
-                    'SELECT' => ['rights'],
-                    'FROM' => 'glpi_profilerights',
-                    'WHERE' => ['profiles_id' => (int) $profile['id'], 'name' => $rightName],
-                    'LIMIT' => 1,
-                ])->current();
-                if ($current) {
-                    $DB->update('glpi_profilerights', [
-                        'rights' => ((int) $current['rights']) | $grant,
-                    ], ['profiles_id' => (int) $profile['id'], 'name' => $rightName]);
-                }
+
+            if ($current) {
+                $DB->update('glpi_profilerights', ['rights' => $rights], [
+                    'profiles_id' => $profileId,
+                    'name' => $rightName,
+                ]);
+            } else {
+                $DB->insert('glpi_profilerights', [
+                    'profiles_id' => $profileId,
+                    'name' => $rightName,
+                    'rights' => $rights,
+                ]);
             }
         }
 
         ProfileRight::cleanAllPossibleRights();
 
-        // Refresh the currently logged-in profile after an in-place plugin upgrade.
         $activeProfileId = (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
         if ($activeProfileId > 0) {
             $activeRight = $DB->request([

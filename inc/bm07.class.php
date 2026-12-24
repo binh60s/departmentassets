@@ -111,10 +111,12 @@ class PluginDepartmentassetsBm07
             && PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE);
     }
 
-    public static function canManage($row)
+    public static function canReject($row)
     {
         return self::canView($row)
-            && PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_MANAGE);
+            && $row['status'] === 'pending'
+            && (int) $row['created_by'] !== (int) Session::getLoginUserID()
+            && PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_REJECT);
     }
 
     public static function addApproval($id, $decision, $note = '')

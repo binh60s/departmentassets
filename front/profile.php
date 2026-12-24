@@ -53,7 +53,7 @@ if ($existing) {
 }
 
 if (!$ok) {
-    Html::displayErrorAndDie('Không lưu được quyền kiểm kê.');
+    Html::displayErrorAndDie('Không lưu được quyền Quy trình tài sản.');
 }
 
 ProfileRight::cleanAllPossibleRights();

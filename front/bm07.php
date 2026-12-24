@@ -94,27 +94,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $error = 'Không thể trình phê duyệt BM-07.';
     } elseif (isset($_POST['approve_bm07']) || isset($_POST['reject_bm07'])) {
-        if (!PluginDepartmentassetsBm07::canApprove($row)) {
+        $isReject = isset($_POST['reject_bm07']);
+        $allowed = $isReject
+            ? PluginDepartmentassetsBm07::canReject($row)
+            : PluginDepartmentassetsBm07::canApprove($row);
+        if (!$allowed) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
-        $decision = isset($_POST['approve_bm07']) ? 'approved' : 'rejected';
+        $decision = $isReject ? 'rejected' : 'approved';
         $note = trim((string) ($_POST['approval_note'] ?? ''));
-        $DB->beginTransaction();
-        try {
-            $ok = $DB->update(PluginDepartmentassetsBm07::TABLE, [
-                'status' => $decision,
-                'approved_by' => $decision === 'approved' ? (int) Session::getLoginUserID() : 0,
-                'approved_at' => $decision === 'approved' ? $now : null,
-                'date_mod' => $now
-            ], ['id' => $id, 'status' => 'pending']);
-            if (!$ok || !PluginDepartmentassetsBm07::addApproval($id, $decision, $note)) {
-                throw new RuntimeException('Không ghi được quyết định phê duyệt.');
+        if ($isReject && $note === '') {
+            $error = 'Vui lòng nhập lý do từ chối BM07.';
+        } else {
+            $DB->beginTransaction();
+            try {
+                $ok = $DB->update(PluginDepartmentassetsBm07::TABLE, [
+                    'status' => $decision,
+                    'approved_by' => $decision === 'approved' ? (int) Session::getLoginUserID() : 0,
+                    'approved_at' => $decision === 'approved' ? $now : null,
+                    'date_mod' => $now
+                ], ['id' => $id, 'status' => 'pending']);
+                if (!$ok || !PluginDepartmentassetsBm07::addApproval($id, $decision, $note)) {
+                    throw new RuntimeException('Không ghi được quyết định BM07.');
+                }
+                $DB->commit();
+                Html::redirect($base . '?id=' . $id . '&decision=' . $decision);
+            } catch (Throwable $e) {
+                $DB->rollBack();
+                $error = $e->getMessage();
             }
-            $DB->commit();
-            Html::redirect($base . '?id=' . $id . '&decision=' . $decision);
-        } catch (Throwable $e) {
-            $DB->rollBack();
-            $error = $e->getMessage();
         }
     } elseif (isset($_POST['delete_bm07'])) {
         if (!PluginDepartmentassetsBm07::canDelete($row)) {
@@ -127,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if (isset($_GET['saved'])) $message = 'Đã lưu bản nháp BM-07.';
-if (isset($_GET['submitted'])) $message = 'BM-07 đã được chuyển chờ phê duyệt.';
+if (isset($_GET['submitted'])) $message = 'BM07 đã được trình duyệt và chuyển sang trạng thái Chờ phê duyệt.';
 if (isset($_GET['decision'])) $message = $_GET['decision'] === 'approved' ? 'BM-07 đã được phê duyệt.' : 'BM-07 đã bị từ chối.';
 if ($error) $message = $error;
 
@@ -147,7 +155,7 @@ if (!$id && !isset($_GET['new'])) {
         if (!Session::haveAccessToEntity((int) $item['entities_id'])
             || !PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_VIEW)) continue;
         $found = true;
-        $labels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Từ chối'];
+        $labels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
         echo "<tr><td><a href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>" . plugin_departmentassets_bm07_e($item['code']) . "</a></td>";
         echo "<td>" . plugin_departmentassets_bm07_e($item['originating_department']) . "</td><td>" . plugin_departmentassets_bm07_e($item['plan_date'] ?: '—') . "</td>";
         echo "<td>" . plugin_departmentassets_bm07_e(Dropdown::getDropdownName('glpi_entities', (int) $item['entities_id'])) . "</td><td>" . plugin_departmentassets_bm07_e($labels[$item['status']] ?? $item['status']) . "</td><td><a class='btn btn-sm btn-outline-primary' href='" . plugin_departmentassets_bm07_e($base . '?id=' . (int) $item['id']) . "'>Mở</a></td></tr>";
@@ -160,7 +168,7 @@ if (!$id && !isset($_GET['new'])) {
     $editable = $isNew ? PluginDepartmentassetsBm07::canCreate($activeEntity) : PluginDepartmentassetsBm07::canEdit($row);
     if (!$row && !$isNew) Html::displayNotFoundError();
     if ($row) {
-        $statusLabels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Từ chối'];
+        $statusLabels = ['draft' => 'Bản nháp', 'pending' => 'Chờ phê duyệt', 'approved' => 'Đã phê duyệt', 'rejected' => 'Bị từ chối'];
         echo "<div class='card mb-3'><div class='card-body'><div class='d-flex justify-content-between flex-wrap'><div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div>(BM07/QT-TSCĐ)</div></div><strong>" . plugin_departmentassets_bm07_e($statusLabels[$row['status']] ?? $row['status']) . "</strong></div></div></div>";
     }
     $v = function($key, $default = '') use ($row) { return plugin_departmentassets_bm07_e($row[$key] ?? $default); };
@@ -190,8 +198,9 @@ if (!$id && !isset($_GET['new'])) {
     }
     if ($row) {
         echo "<div class='d-flex flex-wrap gap-2 mb-3'>";
-        if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình phê duyệt</button></form>";
-        if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
+        if (PluginDepartmentassetsBm07::canSubmit($row)) echo "<form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-warning' name='submit_bm07' value='1'>Trình duyệt</button></form>";
+        if (PluginDepartmentassetsBm07::canApprove($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' placeholder='Ý kiến phê duyệt (không bắt buộc)'><button class='btn btn-success' name='approve_bm07' value='1'>Phê duyệt</button></form>";
+        if (PluginDepartmentassetsBm07::canReject($row)) echo "<form method='post' class='d-flex gap-2'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<input class='form-control' name='approval_note' required placeholder='Lý do từ chối (bắt buộc)'><button class='btn btn-outline-danger' name='reject_bm07' value='1'>Từ chối</button></form>";
         if (PluginDepartmentassetsBm07::canDelete($row)) echo "<form method='post' onsubmit=\"return confirm('Xóa bản nháp BM-07 này?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]) . "<button class='btn btn-danger' name='delete_bm07' value='1'>Xóa bản nháp</button></form>";
         echo "<a class='btn btn-secondary' href='" . plugin_departmentassets_bm07_e($base) . "'>Danh sách BM-07</a></div>";
         echo "<div class='card'><div class='card-header'><strong>Lịch sử trình và phê duyệt</strong></div><div class='table-responsive'><table class='table mb-0'><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Ý kiến</th></tr></thead><tbody>";
