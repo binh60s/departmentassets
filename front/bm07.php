@@ -308,9 +308,10 @@ if (!$id && !isset($_GET['new'])) {
         if (!$hasLinkedRounds) echo "<tr><td colspan='3'>Chưa có đợt kiểm kê liên kết.</td></tr>";
         echo "</tbody></table></div></div>";
         $canManageIsoDocuments = Session::haveAccessToEntity((int) $row['entities_id'])
+            && $row['status'] !== 'approved'
             && (
-                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
-                || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE)
+                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)
+                || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
             );
         PluginDepartmentassetsIsoFilePattern::showSection(
             'BM07',
