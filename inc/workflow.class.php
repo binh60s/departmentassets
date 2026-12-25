@@ -194,7 +194,9 @@ class PluginDepartmentassetsWorkflow
     public static function createForTicket($ticket)
     {
         global $DB;
-        if (!self::canAccessTicket($ticket) || !self::hasRight(self::RIGHT_CREATE)) {
+        // Any GLPI user who can view this Ticket may initiate its BM01.
+        // Plugin workflow rights remain reserved for viewing/coordination/management.
+        if (!self::canAccessTicket($ticket)) {
             return false;
         }
         $existing = self::getByTicket((int) $ticket['id']);
