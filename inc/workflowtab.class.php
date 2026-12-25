@@ -14,11 +14,16 @@ class PluginDepartmentassetsWorkflowTab extends CommonGLPI
     public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
         if ($item instanceof Ticket && (int) $item->getID() > 0
-            && (Session::haveRight(PluginDepartmentassetsPermission::RIGHT_NAME, PluginDepartmentassetsPermission::WORKFLOW_VIEW)
-                || Session::haveRight(PluginDepartmentassetsPermission::RIGHT_NAME, PluginDepartmentassetsPermission::WORKFLOW_CREATE)
+            && $item->canViewItem()) {
+            require_once __DIR__ . '/workflow.class.php';
+            $workflow = PluginDepartmentassetsWorkflow::getByTicket((int) $item->getID());
+            $userId = (int) Session::getLoginUserID();
+            $canManageExisting = Session::haveRight(PluginDepartmentassetsPermission::RIGHT_NAME, PluginDepartmentassetsPermission::WORKFLOW_VIEW)
                 || Session::haveRight(PluginDepartmentassetsPermission::RIGHT_NAME, PluginDepartmentassetsPermission::WORKFLOW_ROUTE)
-                || Session::haveRight(PluginDepartmentassetsPermission::RIGHT_NAME, PluginDepartmentassetsPermission::WORKFLOW_MANAGE))) {
-            return self::createTabEntry(self::getTypeName());
+                || Session::haveRight(PluginDepartmentassetsPermission::RIGHT_NAME, PluginDepartmentassetsPermission::WORKFLOW_MANAGE);
+            if (!$workflow || $canManageExisting || (int) ($workflow['created_by'] ?? 0) === $userId) {
+                return self::createTabEntry(self::getTypeName());
+            }
         }
         return '';
     }
