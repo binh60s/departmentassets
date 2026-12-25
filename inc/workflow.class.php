@@ -228,7 +228,13 @@ class PluginDepartmentassetsWorkflow
         global $DB;
         if (!$workflow || !$form || !self::hasRight(self::RIGHT_ROUTE)
             || $workflow['status'] !== 'in_progress'
-            || !in_array($action, ['forward', 'return', 'reassign'], true)) {
+            || !in_array($action, ['forward', 'return', 'reassign', 'approve'], true)
+            || trim((string) $note) === '') {
+            return false;
+        }
+        $currentUserId = (int) Session::getLoginUserID();
+        if ((int) ($workflow['current_users_id'] ?? 0) !== $currentUserId
+            && !self::hasRight(self::RIGHT_MANAGE)) {
             return false;
         }
         $targetUserId = (int) $targetUserId;
@@ -244,14 +250,18 @@ class PluginDepartmentassetsWorkflow
         if (!$target) {
             return false;
         }
-        $formStatus = $action === 'return' ? 'returned' : 'submitted';
+        $formStatus = $action === 'return' ? 'returned'
+            : ($action === 'approve' ? 'approved' : 'submitted');
+        if (!in_array($form['status'], ['draft', 'submitted'], true)) {
+            return false;
+        }
         $DB->beginTransaction();
         try {
             $ok = $DB->update(self::FORMS, [
                 'status' => $formStatus,
                 'submitted_by' => (int) Session::getLoginUserID(),
                 'submitted_at' => date('Y-m-d H:i:s')
-            ], ['id' => (int) $form['id'], 'status' => 'draft']);
+            ], ['id' => (int) $form['id'], 'status' => $form['status']]);
             if (!$ok) {
                 throw new RuntimeException('Không thể khóa phiên bản biểu mẫu đã chuyển.');
             }
@@ -276,6 +286,10 @@ class PluginDepartmentassetsWorkflow
         global $DB;
         if (!$workflow || !self::hasRight(self::RIGHT_MANAGE)
             || $workflow['status'] !== 'in_progress') {
+            return false;
+        }
+        $forms = self::getForms((int) $workflow['id']);
+        if (!isset($forms['BM03']) || !in_array($forms['BM03']['status'], ['submitted', 'approved'], true)) {
             return false;
         }
         $ok = $DB->update(self::TABLE, [
