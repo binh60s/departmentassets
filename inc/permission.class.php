@@ -50,7 +50,7 @@ class PluginDepartmentassetsPermission
                 self::BM07_REJECT => 'Từ chối BM07',
             ],
             'C. Tài liệu ISO' => [
-                self::ISO_PATTERN_MANAGE => 'Quản lý quy tắc tên file và cấu hình đính kèm ISO',
+                self::ISO_PATTERN_MANAGE => 'Quản lý quy tắc tên file ISO',
             ],
         ];
     }
