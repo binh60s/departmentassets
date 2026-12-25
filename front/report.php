@@ -480,17 +480,11 @@ document.addEventListener('click', function (event) {
 HTML;
 
 echo "<style>@media print { .departmentassets-iso-documents { display: none !important; } }</style>";
-$canManageIsoDocuments = (
-    PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id'])
-    || (
-        PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
-        && Session::haveAccessToEntity((int) $inventory['entities_id'])
-    )
-) && $inventory['status'] !== 'locked';
+$isBm08Locked = $inventory['status'] === 'locked';
 PluginDepartmentassetsIsoFilePattern::showSection(
     'BM08',
     $inventoryId,
-    $canManageIsoDocuments,
+    $isBm08Locked,
     $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/iso_documents.php'
 );
 echo "<div class='departmentassets-page-bottom-spacing' aria-hidden='true'><br><br><br><br></div>";
