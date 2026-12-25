@@ -186,9 +186,11 @@ class PluginDepartmentassetsIsoFilePattern
             echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('form_type', ['value' => $formType]);
             echo Html::hidden('record_id', ['value' => (int) $itemId]);
-            echo "<div class='row g-2 align-items-end'><div class='col-md-8'><label class='form-label'>Chọn tài liệu</label><input class='form-control' type='file' name='iso_file' required></div>";
-            echo "<div class='col-md-4'><button class='btn btn-primary' type='submit' name='upload_iso_document' value='1'>Đính kèm tài liệu</button></div></div>";
-            echo "<div class='form-text'>Tên file được kiểm tra theo quy tắc đang kích hoạt. Giới hạn dung lượng và loại file theo cấu hình GLPI.</div></form>";
+            echo "<div class='row g-2'><div class='col-12'><label class='form-label' for='iso_document_name'>Tên tài liệu</label><input class='form-control' type='text' id='iso_document_name' name='name' maxlength='250' required></div>";
+            echo "<div class='col-12'>";
+            Html::file(['name' => 'filename', 'multiple' => false, 'required' => true]);
+            echo "</div><div class='col-12'><button class='btn btn-primary' type='submit' name='upload_iso_document' value='1'>Đính kèm tài liệu</button></div></div>";
+            echo "<div class='form-text'>Tên file gốc được kiểm tra theo quy tắc đang kích hoạt. Dung lượng và loại file theo cấu hình GLPI.</div></form>";
         }
         if ($canManage && !$canUpload) {
             echo "<div class='alert alert-warning'>Bạn có quyền quản lý biểu mẫu nhưng chưa có quyền tạo tài liệu trong GLPI (Documents).</div>";
