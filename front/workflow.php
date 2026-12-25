@@ -130,7 +130,11 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
     echo '</div><div class="card-body">';
     if ($form && $form['status'] === 'submitted') {
         echo '<div class="alert alert-secondary">Phiên bản đã trình được khóa để bảo toàn lịch sử.</div>';
-        echo '<div class="departmentassets-workflow-content">' . Html::clean((string) $form['content_html']) . '</div>';
+        $submittedContent = (string) $form['content_html'];
+        if ($type === 'BM01' && strpos($submittedContent, 'BM01/QT-TSCĐ') === false) {
+            $submittedContent = PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields);
+        }
+        echo '<div class="departmentassets-workflow-content">' . Html::clean($submittedContent) . '</div>';
     } else {
         $content = $form ? (string) $form['content_html'] : '';
         if ($type === 'BM01') {
