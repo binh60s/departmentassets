@@ -141,13 +141,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 || $filename === ''
             ) {
                 Session::addMessageAfterRedirect('Tệp tải lên không hợp lệ hoặc có dung lượng 0 byte. Vui lòng chọn lại tệp gốc.', false, ERROR);
-            } elseif (!PluginDepartmentassetsIsoFilePattern::validateFilename($formType, $filename, $matchedPattern)) {
-                $allowed = [];
-                foreach (PluginDepartmentassetsIsoFilePattern::getPatterns($formType, true) as $patternRow) {
-                    $allowed[] = $patternRow['pattern'];
-                }
+            } elseif (!PluginDepartmentassetsIsoFilePattern::validateDocumentName($formType, $documentName, $matchedPattern)) {
+                $allowed = PluginDepartmentassetsIsoFilePattern::getActivePatternValues($formType);
                 Session::addMessageAfterRedirect(
-                    'Tên file không khớp quy tắc đang kích hoạt. Quy tắc được chấp nhận: ' . implode('; ', $allowed),
+                    'Tên tài liệu không khớp quy tắc đang kích hoạt. Quy tắc được chấp nhận: ' . implode('; ', $allowed),
                     false,
                     ERROR
                 );
