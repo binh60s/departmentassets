@@ -158,7 +158,7 @@ class PluginDepartmentassetsIsoFilePattern
             'ORDER' => 'id DESC'
         ]) as $link) {
             $document = new Document();
-            if ($document->getFromDB((int) $link['documents_id'])) {
+            if ($document->getFromDB((int) $link['documents_id']) && empty($document->fields['is_deleted'])) {
                 $documents[] = ['link' => $link, 'document' => $document->fields];
             }
         }
