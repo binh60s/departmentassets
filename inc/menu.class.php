@@ -26,6 +26,7 @@ class PluginDepartmentassetsMenu extends CommonGLPI
 
         $bm07Url = Plugin::getWebDir('departmentassets', false) . '/front/bm07.php';
         $isoPatternsUrl = Plugin::getWebDir('departmentassets', false) . '/front/iso_filepatterns.php';
+        $workflowsUrl = Plugin::getWebDir('departmentassets', false) . '/front/workflows.php';
 
         $menu = [
             'is_multi_entries' => true,
@@ -58,6 +59,16 @@ class PluginDepartmentassetsMenu extends CommonGLPI
                 'page' => $bm07Url,
                 'icon' => 'ti ti-file-description',
                 'links' => ['search' => $bm07Url],
+            ];
+        }
+
+        if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::WORKFLOW_VIEW)
+            || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::WORKFLOW_MANAGE)) {
+            $menu['departmentassets_workflows'] = [
+                'title' => 'Quy trình BM01–BM03',
+                'page' => $workflowsUrl,
+                'icon' => 'ti ti-route',
+                'links' => ['search' => $workflowsUrl],
             ];
         }
 
