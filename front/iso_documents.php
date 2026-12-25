@@ -18,10 +18,13 @@ function plugin_departmentassets_iso_resolve_record($formType, $recordId)
         if (!$row || !PluginDepartmentassetsBm07::canView($row)) {
             return null;
         }
+        // BM-07 attachments may be replaced by Head-Manager / department heads
+        // while the plan is editable. An approved plan is treated as formally locked.
         $canManage = Session::haveAccessToEntity((int) $row['entities_id'])
+            && $row['status'] !== 'approved'
             && (
-                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
-                || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE)
+                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)
+                || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
             );
         return ['entity_id' => (int) $row['entities_id'], 'can_manage' => $canManage, 'row' => $row];
     }
@@ -51,9 +54,15 @@ function plugin_departmentassets_iso_resolve_record($formType, $recordId)
         if (!$canView) {
             return null;
         }
-        // Attachments are separate GLPI Documents. Keep them manageable until the formal ISO lock.
-        $canManage = PluginDepartmentassetsPermission::canManageInventory((int) $row['entities_id'])
-            && $row['status'] !== 'locked';
+        // Head-Manager (inventory manage) and department heads (BM07 update)
+        // can replace the linked Document, but never after the formal BM-08 lock.
+        $canManage = (
+            PluginDepartmentassetsPermission::canManageInventory((int) $row['entities_id'])
+            || (
+                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
+                && Session::haveAccessToEntity((int) $row['entities_id'])
+            )
+        ) && $row['status'] !== 'locked';
         return ['entity_id' => (int) $row['entities_id'], 'can_manage' => $canManage, 'row' => $row];
     }
 
