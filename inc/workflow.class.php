@@ -229,7 +229,8 @@ class PluginDepartmentassetsWorkflow
         if (!$workflow || !$form || !self::hasRight(self::RIGHT_ROUTE)
             || $workflow['status'] !== 'in_progress'
             || !in_array($action, ['forward', 'return', 'reassign', 'approve'], true)
-            || trim((string) $note) === '') {
+            || trim((string) $note) === ''
+            || !in_array($form['status'], ['draft', 'submitted'], true)) {
             return false;
         }
         $currentUserId = (int) Session::getLoginUserID();
