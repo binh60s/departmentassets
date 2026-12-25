@@ -127,7 +127,7 @@ class PluginDepartmentassetsIsoFilePattern
     {
         $documentName = trim((string) $documentName);
         $matchedPattern = null;
-        if ($documentName === '' || strpos($documentName, '/') !== false || strpos($documentName, '\\\\') !== false) {
+        if ($documentName === '' || strpos($documentName, '/') !== false || strpos($documentName, chr(92)) !== false) {
             return false;
         }
         $patterns = self::getPatterns($formType, true);
