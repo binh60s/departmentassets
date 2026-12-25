@@ -26,10 +26,7 @@ if (!$workflow && isset($_POST['start_workflow'])) {
     }
 }
 if (!$workflow) {
-    if (!PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_CREATE)) {
-        Html::displayNotFoundError();
-        exit;
-    }
+    // BM01 initiation is available to every user who can access this Ticket.
     Html::header('Quy trình BM01–BM03', $_SERVER['PHP_SELF'], 'tools', 'plugindepartmentassetsmenu');
     echo '<div class="center"><div class="alert alert-info">Ticket này chưa được khởi tạo quy trình BM01–BM03.</div>';
     echo '<form method="post">';
@@ -41,7 +38,8 @@ if (!$workflow) {
 }
 if (!PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_VIEW)
     && !PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_ROUTE)
-    && !PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_MANAGE)) {
+    && !PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_MANAGE)
+    && (int) ($workflow['created_by'] ?? 0) !== (int) Session::getLoginUserID()) {
     Html::displayNotFoundError();
     exit;
 }
