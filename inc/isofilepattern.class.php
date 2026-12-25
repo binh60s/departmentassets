@@ -1,8 +1,8 @@
 <?php
 
 /**
- * ISO filename rules and links between ISO forms and GLPI Documents.
- * Patterns are checked against the complete uploaded filename, including extension.
+ * ISO document-name rules and links between ISO forms and GLPI Documents.
+ * Patterns are checked against the GLPI Document display name, not the uploaded file name.
  */
 class PluginDepartmentassetsIsoFilePattern
 {
