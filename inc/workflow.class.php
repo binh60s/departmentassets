@@ -79,6 +79,45 @@ class PluginDepartmentassetsWorkflow
         return true;
     }
 
+    public static function getDefaultTemplate($formType, $ticketId)
+    {
+        $ticketCode = 'BM01-' . (int) $ticketId;
+        $style = 'font-family:Times New Roman,serif;font-size:12pt;color:#000;';
+        if ($formType === 'BM02') {
+            return '<div style="' . $style . '">'
+                . '<h3 style="text-align:center">KẾ HOẠCH BẢO TRÌ / SỬA CHỮA / NÂNG CẤP</h3>'
+                . '<p style="text-align:center"><strong>BM02/QT-TSCĐ</strong></p>'
+                . '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">'
+                . '<tr><td style="width:30%"><strong>Mã yêu cầu</strong></td><td>' . $ticketCode . '</td></tr>'
+                . '<tr><td><strong>Mô tả công việc</strong></td><td>&nbsp;</td></tr>'
+                . '<tr><td><strong>Thời gian dự kiến</strong></td><td>Từ ngày: ............ &nbsp; Đến ngày: ............</td></tr>'
+                . '<tr><td><strong>Nhân sự phụ trách</strong></td><td>&nbsp;</td></tr>'
+                . '<tr><td><strong>Nguồn lực cần thiết</strong></td><td>&nbsp;</td></tr>'
+                . '</table><br><table style="width:100%;border-collapse:collapse;text-align:center" cellpadding="6">'
+                . '<tr><td><strong>PHÒNG NHÂN SỰ / HÀNH CHÁNH</strong></td><td><strong>PHÒNG IT</strong></td></tr>'
+                . '<tr><td style="height:95px;vertical-align:bottom">Ký, ghi rõ họ tên</td><td style="vertical-align:bottom">Ký, ghi rõ họ tên</td></tr>'
+                . '<tr><td><strong>PHÒNG KẾ TOÁN</strong></td><td><strong>LÃNH ĐẠO</strong></td></tr>'
+                . '<tr><td style="height:95px;vertical-align:bottom">Ký, ghi rõ họ tên</td><td style="vertical-align:bottom">Ký, ghi rõ họ tên</td></tr>'
+                . '</table></div>';
+        }
+        if ($formType === 'BM03') {
+            return '<div style="' . $style . '">'
+                . '<h3 style="text-align:center">BIÊN BẢN NGHIỆM THU</h3>'
+                . '<p style="text-align:center"><strong>BM03/QT-TSCĐ</strong></p>'
+                . '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">'
+                . '<tr><td style="width:30%"><strong>Mã yêu cầu</strong></td><td>' . $ticketCode . '</td></tr>'
+                . '<tr><td><strong>Ngày nghiệm thu</strong></td><td>...... / ...... / ............</td></tr>'
+                . '<tr><td><strong>Kết quả</strong></td><td>☐ Đạt yêu cầu &nbsp;&nbsp;&nbsp; ☐ Không đạt yêu cầu</td></tr>'
+                . '<tr><td><strong>Mô tả vấn đề phát sinh (nếu có)</strong></td><td style="height:65px">&nbsp;</td></tr>'
+                . '<tr><td><strong>Biện pháp khắc phục (nếu có)</strong></td><td style="height:65px">&nbsp;</td></tr>'
+                . '</table><br><table style="width:100%;border-collapse:collapse;text-align:center" cellpadding="6">'
+                . '<tr><td><strong>NGƯỜI THỰC HIỆN</strong></td><td><strong>PHÒNG IT / NHÂN SỰ</strong></td><td><strong>PHÒNG KẾ TOÁN</strong></td></tr>'
+                . '<tr><td style="height:105px;vertical-align:bottom">Ký, ghi rõ họ tên</td><td style="vertical-align:bottom">Ký, ghi rõ họ tên</td><td style="vertical-align:bottom">Ký, ghi rõ họ tên</td></tr>'
+                . '</table></div>';
+        }
+        return '';
+    }
+
     public static function getRights()
     {
         return [
