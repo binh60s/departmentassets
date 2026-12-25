@@ -104,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $file = $_FILES['iso_file'];
             $filename = basename(str_replace('\\', '/', (string) ($file['name'] ?? '')));
+            $file['name'] = $filename;
             $matchedPattern = null;
             if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
                 Session::addMessageAfterRedirect('Tải file lên không thành công. Vui lòng kiểm tra dung lượng và thử lại.', false, ERROR);
