@@ -125,10 +125,10 @@ class PluginDepartmentassetsWorkflow
      */
     public static function parseBm01Description($content)
     {
-        $text = preg_replace('/<(?:br|\\/p|\\/div|\\/li|\\/tr)\\b[^>]*>/i', "\\n", (string) $content);
+        $text = preg_replace('/<(?:br|\/p|\/div|\/li|\/tr)\b[^>]*>/i', "\n", (string) $content);
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = str_replace(["\\r\\n", "\\r"], "\\n", $text);
-        $parts = preg_split('/(?:^|\\n)\\s*Yêu cầu\\s*:\\s*/iu', trim($text), 2);
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        $parts = preg_split('/\s*Yêu cầu\s*:\s*/iu', trim($text), 2);
         if (count($parts) === 2) {
             return ['condition' => trim($parts[0]), 'request' => trim($parts[1])];
         }
