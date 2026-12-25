@@ -126,16 +126,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $uploadKey = array_key_first($uploads);
             $uploadToken = (string) $uploads[$uploadKey];
-            $filename = substr(basename($uploadToken), 23);
-            $tempPath = GLPI_TMP_DIR . '/' . basename($uploadToken);
+            $uploadPrefix = (string) ($prefixes[$uploadKey] ?? substr($uploadToken, 0, 23));
+            $filename = substr($uploadToken, strlen($uploadPrefix));
+            $tempPath = GLPI_TMP_DIR . '/' . $uploadToken;
             $matchedPattern = null;
             if (
                 $uploadToken === ''
+                || basename($uploadToken) !== $uploadToken
+                || strpos($uploadToken, chr(92)) !== false
+                || strlen($uploadPrefix) !== 23
+                || substr($uploadToken, 0, 23) !== $uploadPrefix
                 || !is_file($tempPath)
                 || (int) @filesize($tempPath) <= 0
                 || $filename === ''
-                || strpos($filename, '/') !== false
-                || strpos($filename, '\\\\') !== false
             ) {
                 Session::addMessageAfterRedirect('Tệp tải lên không hợp lệ hoặc có dung lượng 0 byte. Vui lòng chọn lại tệp gốc.', false, ERROR);
             } elseif (!PluginDepartmentassetsIsoFilePattern::validateFilename($formType, $filename, $matchedPattern)) {
@@ -155,7 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'entities_id' => (int) $record['entity_id'],
                     'is_recursive' => 0,
                     '_filename' => [$uploadKey => $uploadToken],
-                    '_prefix_filename' => [$uploadKey => (string) ($prefixes[$uploadKey] ?? substr($uploadToken, 0, 23))],
+                    '_prefix_filename' => [$uploadKey => $uploadPrefix],
                     '_tag_filename' => [$uploadKey => (string) ($tags[$uploadKey] ?? '')],
                     '_only_if_upload_succeed' => true
                 ];
