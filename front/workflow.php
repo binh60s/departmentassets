@@ -58,9 +58,14 @@ if (in_array($printType, ['BM01', 'BM02', 'BM03'], true) && isset($forms[$printT
         body { margin: 0; color: #000; background: #fff; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; }
         .print-actions { margin: 12px auto; text-align: center; }
         .paper { width: 100%; max-width: 166mm; margin: 0 auto; }
+        .bm-document { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; color: #000; }
+        .bm-document table { border-collapse: collapse; }
+        .bm-document td { vertical-align: top; }
         @media print { .print-actions { display: none; } }
         </style></head><body><div class="print-actions"><button onclick="window.print()">In / Lưu PDF</button></div><main class="paper">'
-        . Html::clean((string) $printForm['content_html'])
+        . ($printType === 'BM01'
+            ? PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields)
+            : Html::clean((string) $printForm['content_html']))
         . '</main></body></html>';
     exit;
 }
@@ -134,7 +139,16 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
         if ($type === 'BM01' && strpos($submittedContent, 'BM01/QT-TSCĐ') === false) {
             $submittedContent = PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields);
         }
-        echo '<div class="departmentassets-workflow-content">' . Html::clean($submittedContent) . '</div>';
+        if ($type === 'BM01') {
+            // buildBm01Html escapes every Ticket-derived value and emits fixed markup.
+            // Do not pass this trusted document through Html::clean(), which strips
+            // presentation markup (tables, line breaks and inline layout styles).
+            echo '<div class="departmentassets-workflow-content bm-document">'
+                . PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields)
+                . '</div>';
+        } else {
+            echo '<div class="departmentassets-workflow-content">' . Html::clean($submittedContent) . '</div>';
+        }
     } else {
         $content = $form ? (string) $form['content_html'] : '';
         if ($type === 'BM01') {
@@ -168,8 +182,15 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
             echo '<button class="btn btn-primary" type="submit" name="save_form" value="1">Lưu bản nháp ' . $type . '</button>';
             echo '</form>';
         } elseif ($form || $type === 'BM01') {
-            echo '<div class="departmentassets-workflow-content">' . Html::clean($content) . '</div>';
-            if ($type === 'BM01') echo '<p class="text-muted">BM01 được dựng từ thông tin Ticket GLPI. Các trường nhập liệu ban đầu do Ticket Template của GLPI quản lý.</p>';
+            if ($type === 'BM01') {
+                // This renderer escapes all dynamic Ticket values; preserve its ISO layout.
+                echo '<div class="departmentassets-workflow-content bm-document">'
+                    . PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields)
+                    . '</div>';
+                echo '<p class="text-muted">BM01 được dựng từ thông tin Ticket GLPI. Các trường nhập liệu ban đầu do Ticket Template của GLPI quản lý.</p>';
+            } else {
+                echo '<div class="departmentassets-workflow-content">' . Html::clean($content) . '</div>';
+            }
         } else {
             echo '<p class="text-muted">Chưa tạo biểu mẫu này.</p>';
         }
