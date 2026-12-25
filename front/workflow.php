@@ -48,6 +48,9 @@ $forms = PluginDepartmentassetsWorkflow::getForms((int) $workflow['id']);
 $printType = (string) ($_GET['print'] ?? '');
 if (in_array($printType, ['BM01', 'BM02', 'BM03'], true) && isset($forms[$printType])) {
     $printForm = $forms[$printType];
+    if ($printType === 'BM01' && strpos((string) $printForm['content_html'], 'BM01/QT-TSCĐ') === false) {
+        $printForm['content_html'] = PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields);
+    }
     echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>'
         . plugin_departmentassets_workflow_e($printType . ' - Ticket #' . $ticketsId)
         . '</title><style>
@@ -130,13 +133,19 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
         echo '<div class="departmentassets-workflow-content">' . Html::clean((string) $form['content_html']) . '</div>';
     } else {
         $content = $form ? (string) $form['content_html'] : '';
-        if (!$form && $type === 'BM01') $content = (string) ($ticket->fields['content'] ?? '');
+        if ($type === 'BM01') {
+            if (!$form || strpos($content, 'BM01/QT-TSCĐ') === false) {
+                $content = PluginDepartmentassetsWorkflow::buildBm01Html($ticket->fields);
+            }
+        }
         if (!$form && in_array($type, ['BM02', 'BM03'], true)) {
             $content = PluginDepartmentassetsWorkflow::getDefaultTemplate($type, $ticketsId);
         }
-        $canEdit = !$form
-            ? ($type !== 'BM01' && PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_MANAGE))
-            : PluginDepartmentassetsWorkflow::canEditForm($workflow, $form);
+        // BM01 is a read-only rendering of the native GLPI Ticket and its Ticket Template content.
+        // BM02/BM03 remain editable in their own rich-text form pages.
+        $canEdit = $type !== 'BM01' && (!$form
+            ? PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_MANAGE)
+            : PluginDepartmentassetsWorkflow::canEditForm($workflow, $form));
         if ($canEdit) {
             echo '<form method="post">';
             echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
@@ -151,11 +160,12 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
                 'cols' => 12,
                 'rows' => 24,
             ]);
-            echo '<p class="text-muted">Có thể nhập nội dung HTML đã định dạng theo mẫu ISO. Bản trình sẽ được khóa và lưu phiên bản.</p>';
+            echo '<p class="text-muted">Mẫu biểu đã được điền sẵn. Nhập hoặc chỉnh sửa nội dung trực tiếp trong biểu mẫu; bản trình sẽ được khóa và lưu phiên bản.</p>';
             echo '<button class="btn btn-primary" type="submit" name="save_form" value="1">Lưu bản nháp ' . $type . '</button>';
             echo '</form>';
-        } elseif ($form) {
-            echo '<div class="departmentassets-workflow-content">' . Html::clean((string) $form['content_html']) . '</div>';
+        } elseif ($form || $type === 'BM01') {
+            echo '<div class="departmentassets-workflow-content">' . Html::clean($content) . '</div>';
+            if ($type === 'BM01') echo '<p class="text-muted">BM01 được dựng từ thông tin Ticket GLPI. Các trường nhập liệu ban đầu do Ticket Template của GLPI quản lý.</p>';
         } else {
             echo '<p class="text-muted">Chưa tạo biểu mẫu này.</p>';
         }

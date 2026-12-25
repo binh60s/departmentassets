@@ -118,6 +118,96 @@ class PluginDepartmentassetsWorkflow
         return '';
     }
 
+
+    /**
+     * Convert the Ticket description into the two narrative fields used by BM01.
+     * "Yêu cầu:" is a delimiter; without it, the whole text is the request.
+     */
+    public static function parseBm01Description($content)
+    {
+        $text = preg_replace('/<(?:br|\\/p|\\/div|\\/li|\\/tr)\\b[^>]*>/i', "\\n", (string) $content);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = str_replace(["\\r\\n", "\\r"], "\\n", $text);
+        $parts = preg_split('/(?:^|\\n)\\s*Yêu cầu\\s*:\\s*/iu', trim($text), 2);
+        if (count($parts) === 2) {
+            return ['condition' => trim($parts[0]), 'request' => trim($parts[1])];
+        }
+        return ['condition' => '', 'request' => trim($text)];
+    }
+
+    /**
+     * Render BM01 as a separate ISO-style document from native GLPI Ticket data.
+     * Ticket templates remain configured and managed by GLPI itself.
+     */
+    public static function buildBm01Html($ticket)
+    {
+        global $DB;
+
+        $parts = self::parseBm01Description($ticket['content'] ?? '');
+        $escape = function ($value) {
+            return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        };
+        $paragraphs = function ($value) use ($escape) {
+            $value = trim((string) $value);
+            return $value === '' ? '&nbsp;' : nl2br($escape($value));
+        };
+
+        $requesters = [];
+        foreach ($DB->request([
+            'SELECT' => ['users_id'],
+            'FROM' => 'glpi_tickets_users',
+            'WHERE' => ['tickets_id' => (int) ($ticket['id'] ?? 0), 'type' => CommonITILActor::REQUESTER],
+            'ORDER' => 'id ASC'
+        ]) as $actor) {
+            $name = getUserName((int) $actor['users_id']);
+            if ($name !== '') $requesters[] = $name;
+        }
+
+        $entity = Dropdown::getDropdownName('glpi_entities', (int) ($ticket['entities_id'] ?? 0));
+        $asset = 'Không xác định';
+        $itemtype = (string) ($ticket['itemtype'] ?? '');
+        $itemsId = (int) ($ticket['items_id'] ?? 0);
+        if ($itemtype !== '' && $itemsId > 0 && class_exists($itemtype)) {
+            $item = getItemForItemtype($itemtype);
+            if ($item && $item->getFromDB($itemsId)) {
+                $asset = $item->getName();
+            }
+        }
+        $priorityLabels = [1 => 'Rất thấp', 2 => 'Thấp', 3 => 'Trung bình', 4 => 'Cao', 5 => 'Rất cao', 6 => 'Rất cao'];
+        $priority = $priorityLabels[(int) ($ticket['priority'] ?? 3)] ?? 'Trung bình';
+        $date = (string) ($ticket['date'] ?? $ticket['date_creation'] ?? '');
+        if ($date !== '') {
+            $timestamp = strtotime($date);
+            if ($timestamp !== false) $date = date('d/m/Y', $timestamp);
+        }
+        $ticketNumber = (int) ($ticket['id'] ?? 0);
+        $title = (string) ($ticket['name'] ?? '');
+        $requesterText = $requesters ? implode(', ', array_unique($requesters)) : '—';
+        $style = 'font-family:"Times New Roman",Times,serif;font-size:12pt;color:#000;line-height:1.35;';
+        $cell = 'border:1px solid #000;padding:7px;vertical-align:top;';
+        return '<div style="' . $style . '">'
+            . '<table style="width:100%;border-collapse:collapse;margin-bottom:18px"><tr>'
+            . '<td style="width:50%;text-align:center;vertical-align:top"><strong>TS24</strong><br>PHIẾU YÊU CẦU</td>'
+            . '<td style="width:50%;text-align:center;vertical-align:top"><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br>Độc lập - Tự do - Hạnh phúc</td>'
+            . '</tr></table>'
+            . '<h3 style="text-align:center;margin:12px 0 2px">PHIẾU YÊU CẦU BẢO TRÌ / SỬA CHỮA / NÂNG CẤP</h3>'
+            . '<p style="text-align:center;margin:0 0 14px"><strong>BM01/QT-TSCĐ</strong></p>'
+            . '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">'
+            . '<tr><td style="' . $cell . 'width:32%"><strong>Mã yêu cầu</strong></td><td style="' . $cell . '">#' . $ticketNumber . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Tên người yêu cầu</strong></td><td style="' . $cell . '">' . $escape($requesterText) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Phòng ban</strong></td><td style="' . $cell . '">' . $escape($entity) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Ngày yêu cầu</strong></td><td style="' . $cell . '">' . $escape($date) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Thiết bị / tài sản</strong></td><td style="' . $cell . '">' . $escape($asset) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Tiêu đề Ticket</strong></td><td style="' . $cell . '">' . $escape($title) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Mô tả tình trạng hiện tại</strong></td><td style="' . $cell . '">' . $paragraphs($parts['condition']) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Mô tả yêu cầu</strong></td><td style="' . $cell . '">' . $paragraphs($parts['request']) . '</td></tr>'
+            . '<tr><td style="' . $cell . '"><strong>Mức độ ưu tiên</strong></td><td style="' . $cell . '">' . $escape($priority) . '</td></tr>'
+            . '</table><br><table style="width:100%;border-collapse:collapse;text-align:center" cellpadding="8">'
+            . '<tr><td><strong>LÃNH ĐẠO PHÒNG BAN YÊU CẦU</strong></td></tr>'
+            . '<tr><td style="height:105px;vertical-align:bottom">Ngày ...... tháng ...... năm ............<br>Ký, ghi rõ họ tên</td></tr>'
+            . '</table></div>';
+    }
+
     public static function getRights()
     {
         return [
@@ -217,7 +307,7 @@ class PluginDepartmentassetsWorkflow
                 throw new RuntimeException('Không tạo được hồ sơ workflow.');
             }
             $workflowId = (int) $DB->insertId();
-            $description = (string) ($ticket['content'] ?? '');
+            $description = self::buildBm01Html($ticket);
             if (!$DB->insert(self::FORMS, [
                 'workflows_id' => $workflowId,
                 'form_type' => 'BM01',
