@@ -40,6 +40,7 @@ if (!$workflow) {
     exit;
 }
 if (!PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_VIEW)
+    && !PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_ROUTE)
     && !PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_MANAGE)) {
     Html::displayNotFoundError();
     exit;
@@ -131,13 +132,13 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
             echo '<p class="text-muted">Chưa tạo biểu mẫu này.</p>';
         }
     }
-    if ($form && $form['status'] === 'draft'
+    if ($form && in_array($form['status'], ['draft', 'submitted'], true)
         && PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_ROUTE)) {
         echo '<form method="post" class="mt-3">';
         echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
         echo Html::hidden('tickets_id', ['value' => $ticketsId]);
         echo Html::hidden('forms_id', ['value' => (int) $form['id']]);
-        echo '<div class="row"><div class="col-md-3"><select class="form-select" name="route_action"><option value="forward">Chuyển tiếp</option><option value="return">Trả lại</option><option value="reassign">Giao lại</option></select></div>';
+        echo '<div class="row"><div class="col-md-3"><select class="form-select" name="route_action"><option value="forward">Chuyển tiếp</option><option value="return">Trả lại</option><option value="reassign">Giao lại</option><option value="approve">Phê duyệt</option></select></div>';
         echo '<div class="col-md-3"><select class="form-select" name="target_users_id" required><option value="">Chọn người nhận</option>';
         foreach ($DB->request(['SELECT' => ['id'], 'FROM' => 'glpi_users', 'WHERE' => ['is_active' => 1], 'ORDER' => 'name ASC', 'LIMIT' => 500]) as $user) {
             echo '<option value="' . (int) $user['id'] . '">' . plugin_departmentassets_workflow_e(getUserName((int) $user['id'])) . '</option>';
