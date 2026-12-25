@@ -46,6 +46,24 @@ if (!PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RI
     exit;
 }
 $forms = PluginDepartmentassetsWorkflow::getForms((int) $workflow['id']);
+
+$printType = (string) ($_GET['print'] ?? '');
+if (in_array($printType, ['BM01', 'BM02', 'BM03'], true) && isset($forms[$printType])) {
+    $printForm = $forms[$printType];
+    echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>'
+        . plugin_departmentassets_workflow_e($printType . ' - Ticket #' . $ticketsId)
+        . '</title><style>
+        @page { size: A4 portrait; margin: 20mm 22mm; }
+        body { margin: 0; color: #000; background: #fff; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; }
+        .print-actions { margin: 12px auto; text-align: center; }
+        .paper { width: 100%; max-width: 166mm; margin: 0 auto; }
+        @media print { .print-actions { display: none; } }
+        </style></head><body><div class="print-actions"><button onclick="window.print()">In / Lưu PDF</button></div><main class="paper">'
+        . Html::clean((string) $printForm['content_html'])
+        . '</main></body></html>';
+    exit;
+}
+
 $message = '';
 $error = '';
 
@@ -105,7 +123,8 @@ echo '</p>';
 
 foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp', 'BM02' => 'Kế hoạch bảo trì / sửa chữa / nâng cấp', 'BM03' => 'Biên bản nghiệm thu'] as $type => $title) {
     $form = $forms[$type] ?? null;
-    echo '<section class="card mb-3"><div class="card-header"><strong>' . $type . ' — ' . plugin_departmentassets_workflow_e($title) . '</strong>';
+    $printUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/workflow.php?tickets_id=' . $ticketsId . '&print=' . $type;
+    echo '<section class="card mb-3"><div class="card-header"><strong>' . $type . ' — ' . plugin_departmentassets_workflow_e($title) . '</strong> <a class="btn btn-sm btn-outline-secondary" target="_blank" href="' . plugin_departmentassets_workflow_e($printUrl) . '">In / Lưu PDF</a>';
     if ($form) echo ' · Phiên bản ' . (int) $form['version'] . ' · ' . plugin_departmentassets_workflow_e($form['status']);
     echo '</div><div class="card-body">';
     if ($form && $form['status'] === 'submitted') {
