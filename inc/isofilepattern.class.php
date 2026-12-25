@@ -26,7 +26,7 @@ class PluginDepartmentassetsIsoFilePattern
                 `date_creation` datetime DEFAULT NULL,
                 `date_mod` datetime DEFAULT NULL,
                 PRIMARY KEY (`id`),
-                KEY `form_type_active` (`form_type, `is_active`)
+                KEY `form_type_active` (`form_type`, `is_active`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
             "CREATE TABLE IF NOT EXISTS `" . self::DOCUMENTS_TABLE . "` (
                 `id` int unsigned NOT NULL AUTO_INCREMENT,
