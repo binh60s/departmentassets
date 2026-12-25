@@ -113,16 +113,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$record['can_manage']) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
-        if (!isset($_FILES['iso_file']) || !is_array($_FILES['iso_file'])) {
-            Session::addMessageAfterRedirect('Chưa chọn file đính kèm.', false, ERROR);
+        $uploads = $_POST['_filename'] ?? [];
+        $prefixes = $_POST['_prefix_filename'] ?? [];
+        $tags = $_POST['_tag_filename'] ?? [];
+        $documentName = trim((string) ($_POST['name'] ?? ''));
+        if (!is_array($uploads) || count($uploads) !== 1) {
+            Session::addMessageAfterRedirect('Vui lòng chọn đúng một file để đính kèm.', false, ERROR);
+        } elseif ($documentName === '' || Toolbox::strlen($documentName) > 250) {
+            Session::addMessageAfterRedirect('Vui lòng nhập tên tài liệu (tối đa 250 ký tự).', false, ERROR);
+        } elseif (!Session::haveRight('document', CREATE)) {
+            Session::addMessageAfterRedirect('Tài khoản chưa có quyền tạo tài liệu trong GLPI (Documents).', false, ERROR);
         } else {
-            $file = $_FILES['iso_file'];
-            $filename = basename(str_replace('\\', '/', (string) ($file['name'] ?? '')));
-            $file['name'] = $filename;
+            $uploadKey = array_key_first($uploads);
+            $uploadToken = (string) $uploads[$uploadKey];
+            $filename = substr(basename($uploadToken), 23);
+            $tempPath = GLPI_TMP_DIR . '/' . basename($uploadToken);
             $matchedPattern = null;
-            if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-                Session::addMessageAfterRedirect('Tải file lên không thành công. Vui lòng kiểm tra dung lượng và thử lại.', false, ERROR);
-            } elseif (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name']) || (int) @filesize($file['tmp_name']) <= 0) {
+            if (
+                $uploadToken === ''
+                || !is_file($tempPath)
+                || (int) @filesize($tempPath) <= 0
+                || $filename === ''
+                || strpos($filename, '/') !== false
+                || strpos($filename, '\\\\') !== false
+            ) {
                 Session::addMessageAfterRedirect('Tệp tải lên không hợp lệ hoặc có dung lượng 0 byte. Vui lòng chọn lại tệp gốc.', false, ERROR);
             } elseif (!PluginDepartmentassetsIsoFilePattern::validateFilename($formType, $filename, $matchedPattern)) {
                 $allowed = [];
@@ -134,48 +148,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     false,
                     ERROR
                 );
-            } elseif (!Session::haveRight('document', CREATE)) {
-                Session::addMessageAfterRedirect('Tài khoản chưa có quyền tạo tài liệu trong GLPI (Documents).', false, ERROR);
             } else {
                 $input = [
-                    'name' => Html::resume_text($formType . ' - ' . $filename, 250),
+                    'name' => Html::resume_text($documentName, 250),
                     'comment' => 'Tài liệu đính kèm biểu mẫu ' . $formType,
                     'entities_id' => (int) $record['entity_id'],
-                    'is_recursive' => 0
+                    'is_recursive' => 0,
+                    '_filename' => [$uploadKey => $uploadToken],
+                    '_prefix_filename' => [$uploadKey => (string) ($prefixes[$uploadKey] ?? substr($uploadToken, 0, 23))],
+                    '_tag_filename' => [$uploadKey => (string) ($tags[$uploadKey] ?? '')]
                 ];
-                if (Document::uploadDocument($input, $file)) {
-                    $storedPath = !empty($input['filepath']) ? GLPI_DOC_DIR . '/' . $input['filepath'] : '';
-                    if ($storedPath === '' || !is_file($storedPath) || (int) @filesize($storedPath) <= 0) {
-                        if ($storedPath !== '' && is_file($storedPath)) {
-                            @unlink($storedPath);
-                        }
-                        Session::addMessageAfterRedirect('GLPI không lưu được nội dung tệp hoặc tệp có dung lượng 0 byte. Vui lòng thử đính kèm lại.', false, ERROR);
-                    } else {
-                        $document = new Document();
-                        $documentId = $document->add($input);
-                        $storedDocument = new Document();
-                        $documentIsValid = $documentId
-                            && $storedDocument->getFromDB((int) $documentId)
-                            && !empty($storedDocument->fields['filepath'])
-                            && is_file(GLPI_DOC_DIR . '/' . $storedDocument->fields['filepath'])
-                            && (int) @filesize(GLPI_DOC_DIR . '/' . $storedDocument->fields['filepath']) > 0;
-                        if ($documentIsValid && PluginDepartmentassetsIsoFilePattern::addDocumentLink(
-                            $formType,
-                            $recordId,
-                            (int) $documentId,
-                            (int) $record['entity_id']
-                        )) {
-                            Html::redirect($baseUrl . '?form_type=' . rawurlencode($formType) . '&record_id=' . $recordId . '&uploaded=1');
-                        }
-                        if ($documentId && !$documentIsValid) {
-                            $storedDocument->delete(['id' => (int) $documentId], true);
-                            Session::addMessageAfterRedirect('GLPI tạo thông tin tài liệu nhưng không lưu được nội dung tệp. Vui lòng đính kèm lại tệp gốc.', false, ERROR);
-                        } else {
-                            Session::addMessageAfterRedirect('File đã được chuyển vào GLPI Documents nhưng chưa liên kết được với biểu mẫu. Vui lòng kiểm tra danh sách Documents.', false, ERROR);
-                        }
-                    }
+                $document = new Document();
+                $documentId = $document->add($input);
+                $storedDocument = new Document();
+                $documentIsValid = $documentId
+                    && $storedDocument->getFromDB((int) $documentId)
+                    && !empty($storedDocument->fields['filepath'])
+                    && is_file(GLPI_DOC_DIR . '/' . $storedDocument->fields['filepath'])
+                    && (int) @filesize(GLPI_DOC_DIR . '/' . $storedDocument->fields['filepath']) > 0;
+                if ($documentIsValid && PluginDepartmentassetsIsoFilePattern::addDocumentLink(
+                    $formType,
+                    $recordId,
+                    (int) $documentId,
+                    (int) $record['entity_id']
+                )) {
+                    Html::redirect($baseUrl . '?form_type=' . rawurlencode($formType) . '&record_id=' . $recordId . '&uploaded=1');
+                }
+                if ($documentId && !$documentIsValid) {
+                    $storedDocument->delete(['id' => (int) $documentId], true);
+                    Session::addMessageAfterRedirect('GLPI đã tạo thông tin tài liệu nhưng không xác nhận được file đã lưu. Vui lòng kiểm tra quyền ghi thư mục lưu Documents.', false, ERROR);
+                } elseif ($documentIsValid) {
+                    Session::addMessageAfterRedirect('File đã được lưu trong GLPI Documents nhưng chưa liên kết được với biểu mẫu.', false, ERROR);
                 } else {
-                    Session::addMessageAfterRedirect('GLPI không chấp nhận file. Kiểm tra loại file được phép trong Document types.', false, ERROR);
+                    Session::addMessageAfterRedirect('GLPI không tạo được tài liệu. Vui lòng kiểm tra file đã tải lên và quyền Documents.', false, ERROR);
                 }
             }
         }
