@@ -18,15 +18,11 @@ function plugin_departmentassets_iso_resolve_record($formType, $recordId)
         if (!$row || !PluginDepartmentassetsBm07::canView($row)) {
             return null;
         }
-        // BM-07 attachments may be replaced by Head-Manager / department heads
-        // while the plan is editable. An approved plan is treated as formally locked.
-        $canManage = Session::haveAccessToEntity((int) $row['entities_id'])
-            && $row['status'] !== 'approved'
-            && (
-                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)
-                || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
-            );
-        return ['entity_id' => (int) $row['entities_id'], 'can_manage' => $canManage, 'row' => $row];
+        return [
+            'entity_id' => (int) $row['entities_id'],
+            'is_locked' => $row['status'] === 'approved',
+            'row' => $row
+        ];
     }
 
     if ($formType === 'BM08') {
@@ -54,16 +50,11 @@ function plugin_departmentassets_iso_resolve_record($formType, $recordId)
         if (!$canView) {
             return null;
         }
-        // Head-Manager (inventory manage) and department heads (BM07 update)
-        // can replace the linked Document, but never after the formal BM-08 lock.
-        $canManage = (
-            PluginDepartmentassetsPermission::canManageInventory((int) $row['entities_id'])
-            || (
-                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
-                && Session::haveAccessToEntity((int) $row['entities_id'])
-            )
-        ) && $row['status'] !== 'locked';
-        return ['entity_id' => (int) $row['entities_id'], 'can_manage' => $canManage, 'row' => $row];
+        return [
+            'entity_id' => (int) $row['entities_id'],
+            'is_locked' => $row['status'] === 'locked',
+            'row' => $row
+        ];
     }
 
     // BM09 storage/workflow is not implemented yet; do not accept arbitrary record IDs.
@@ -84,6 +75,10 @@ if (!$record) {
 $baseUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/iso_documents.php';
 
 if (isset($_GET['download'])) {
+    if (!Session::haveRight('document', READ)) {
+        Html::displayNotFoundError();
+        exit;
+    }
     $documentId = (int) $_GET['download'];
     $link = $DB->request([
         'FROM' => PluginDepartmentassetsIsoFilePattern::DOCUMENTS_TABLE,
@@ -119,7 +114,7 @@ if (isset($_GET['download'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['upload_iso_document'])) {
-        if (!$record['can_manage']) {
+        if ($record['is_locked'] || !Session::haveRight('document', CREATE)) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
         $uploads = $_POST['_filename'] ?? [];
@@ -196,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif (isset($_POST['unlink_iso_document'])) {
-        if (!$record['can_manage']) {
+        if ($record['is_locked'] || !Session::haveRight('document', DELETE)) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
         $linkId = (int) ($_POST['link_id'] ?? 0);
