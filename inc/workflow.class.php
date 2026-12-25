@@ -182,7 +182,10 @@ class PluginDepartmentassetsWorkflow
         }
         $ticketNumber = (int) ($ticket['id'] ?? 0);
         $title = (string) ($ticket['name'] ?? '');
-        $requesterText = $requesters ? implode(', ', array_unique($requesters)) : '—';
+        $requesterId = (int) ($ticket['users_id_recipient'] ?? 0);
+        $requesterText = $requesterId > 0
+            ? getUserName($requesterId)
+            : ($requesters ? reset($requesters) : '—');
         $style = 'font-family:"Times New Roman",Times,serif;font-size:12pt;color:#000;line-height:1.35;';
         $cell = 'border:1px solid #000;padding:7px;vertical-align:top;';
         return '<div style="' . $style . '">'
