@@ -161,10 +161,22 @@ class PluginDepartmentassetsWorkflow
 
     public static function canAccessTicket($ticket)
     {
-        return is_array($ticket)
-            && isset($ticket['id'], $ticket['entities_id'])
-            && Session::haveRight('ticket', READ)
-            && Session::haveAccessToEntity((int) $ticket['entities_id']);
+        // Use GLPI's item-level Ticket authorization. The generic READ bit is
+        // not a Ticket visibility right: GLPI uses READALL, READMY,
+        // READGROUP, READASSIGN and actor/validation checks instead.
+        if ($ticket instanceof Ticket) {
+            return $ticket->getID() > 0 && $ticket->canViewItem();
+        }
+
+        // Keep array compatibility for workflow creation callers, but reload
+        // the Ticket so GLPI can evaluate its actors and current visibility.
+        if (!is_array($ticket) || empty($ticket['id'])) {
+            return false;
+        }
+
+        $ticketItem = new Ticket();
+        return $ticketItem->getFromDB((int) $ticket['id'])
+            && $ticketItem->canViewItem();
     }
 
     public static function canEditForm($workflow, $form)
