@@ -2,6 +2,7 @@
 include('../../../inc/includes.php');
 Session::checkCentralAccess();
 require_once __DIR__ . '/../inc/bm07.class.php';
+require_once __DIR__ . '/../inc/isofilepattern.class.php';
 global $DB, $CFG_GLPI;
 
 function plugin_departmentassets_bm07_e($value)
@@ -313,6 +314,19 @@ if (!$id && !isset($_GET['new'])) {
         }
         echo "</tbody></table></div></div>";
     }
+}
+if ($row) {
+    $canManageIsoDocuments = Session::haveAccessToEntity((int) $row['entities_id'])
+        && (
+            PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
+            || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE)
+        );
+    PluginDepartmentassetsIsoFilePattern::showSection(
+        'BM07',
+        $id,
+        $canManageIsoDocuments,
+        $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/iso_documents.php'
+    );
 }
 echo "</div>";
 Html::footer();
