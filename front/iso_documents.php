@@ -156,9 +156,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'is_recursive' => 0,
                     '_filename' => [$uploadKey => $uploadToken],
                     '_prefix_filename' => [$uploadKey => (string) ($prefixes[$uploadKey] ?? substr($uploadToken, 0, 23))],
-                    '_tag_filename' => [$uploadKey => (string) ($tags[$uploadKey] ?? '')]
+                    '_tag_filename' => [$uploadKey => (string) ($tags[$uploadKey] ?? '')],
+                    '_only_if_upload_succeed' => true
                 ];
                 $document = new Document();
+                $document->check(-1, CREATE, $input);
                 $documentId = $document->add($input);
                 $storedDocument = new Document();
                 $documentIsValid = $documentId
