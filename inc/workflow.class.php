@@ -269,7 +269,7 @@ class PluginDepartmentassetsWorkflow
             || $workflow['status'] !== 'in_progress'
             || !in_array($action, ['forward', 'return', 'reassign', 'approve'], true)
             || trim((string) $note) === ''
-            || !in_array($form['status'], ['draft', 'submitted'], true)) {
+            || !in_array($form['status'], ['draft', 'submitted', 'approved'], true)) {
             return false;
         }
         $currentUserId = (int) Session::getLoginUserID();
@@ -291,10 +291,8 @@ class PluginDepartmentassetsWorkflow
             return false;
         }
         $formStatus = $action === 'return' ? 'returned'
-            : ($action === 'approve' ? 'approved' : 'submitted');
-        if (!in_array($form['status'], ['draft', 'submitted'], true)) {
-            return false;
-        }
+            : ($action === 'approve' ? 'approved'
+                : ($form['status'] === 'approved' ? 'approved' : 'submitted'));
         $DB->beginTransaction();
         try {
             $ok = $DB->update(self::FORMS, [
