@@ -22,10 +22,12 @@ function plugin_departmentassets_install()
     require_once __DIR__ . '/inc/permission.class.php';
     require_once __DIR__ . '/inc/bm07.class.php';
     require_once __DIR__ . '/inc/isofilepattern.class.php';
+    require_once __DIR__ . '/inc/workflow.class.php';
     if (!PluginDepartmentassetsInventory::installSchema()
         || !PluginDepartmentassetsInventory::installNotesSchema()
         || !PluginDepartmentassetsBm07::installSchema()
-        || !PluginDepartmentassetsIsoFilePattern::installSchema()) {
+        || !PluginDepartmentassetsIsoFilePattern::installSchema()
+        || !PluginDepartmentassetsWorkflow::installSchema()) {
         return false;
     }
     return PluginDepartmentassetsPermission::installRights();
@@ -40,10 +42,12 @@ function plugin_departmentassets_update()
     require_once __DIR__ . '/inc/permission.class.php';
     require_once __DIR__ . '/inc/bm07.class.php';
     require_once __DIR__ . '/inc/isofilepattern.class.php';
+    require_once __DIR__ . '/inc/workflow.class.php';
     if (!PluginDepartmentassetsInventory::installScopeSchema()
         || !PluginDepartmentassetsInventory::installNotesSchema()
         || !PluginDepartmentassetsBm07::installSchema()
-        || !PluginDepartmentassetsIsoFilePattern::installSchema()) {
+        || !PluginDepartmentassetsIsoFilePattern::installSchema()
+        || !PluginDepartmentassetsWorkflow::installSchema()) {
         return false;
     }
     if (!PluginDepartmentassetsPermission::installRights()) {
