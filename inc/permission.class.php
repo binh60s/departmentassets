@@ -28,6 +28,11 @@ class PluginDepartmentassetsPermission
     const BM07_REJECT = 131072;
     const ISO_PATTERN_MANAGE = 262144;
 
+    const WORKFLOW_VIEW = 524288;
+    const WORKFLOW_CREATE = 1048576;
+    const WORKFLOW_ROUTE = 2097152;
+    const WORKFLOW_MANAGE = 4194304;
+
     public static function getRightsGroups()
     {
         return [
@@ -49,7 +54,13 @@ class PluginDepartmentassetsPermission
                 self::BM07_APPROVE => 'Phê duyệt BM07',
                 self::BM07_REJECT => 'Từ chối BM07',
             ],
-            'C. Tài liệu ISO' => [
+            'C. Quy trình BM01–BM03' => [
+                self::WORKFLOW_VIEW => 'Xem quy trình BM01–BM03',
+                self::WORKFLOW_CREATE => 'Khởi tạo quy trình từ Ticket',
+                self::WORKFLOW_ROUTE => 'Chuyển tiếp, trả lại hoặc giao lại quy trình',
+                self::WORKFLOW_MANAGE => 'Tạo/sửa BM02, BM03 và hoàn tất quy trình',
+            ],
+            'D. Tài liệu ISO' => [
                 self::ISO_PATTERN_MANAGE => 'Quản lý quy tắc tên file ISO',
             ],
         ];
