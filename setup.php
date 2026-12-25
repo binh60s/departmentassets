@@ -13,9 +13,13 @@ function plugin_init_departmentassets()
     require_once __DIR__ . '/inc/menu.class.php';
     require_once __DIR__ . '/inc/profile.class.php';
     require_once __DIR__ . '/inc/permission.class.php';
+    require_once __DIR__ . '/inc/workflowtab.class.php';
 
     Plugin::registerClass(PluginDepartmentassetsProfile::class, [
         'addtabon' => ['Profile'],
+    ]);
+    Plugin::registerClass(PluginDepartmentassetsWorkflowTab::class, [
+        'addtabon' => ['Ticket'],
     ]);
 
     if (Session::getLoginUserID()) {
@@ -29,7 +33,7 @@ function plugin_version_departmentassets()
 {
     return [
         'name'         => 'Tài sản phòng ban',
-        'version'      => '1.0.48',
+        'version'      => '1.0.49',
         'author'       => 'TS24',
         'license'      => 'GPLv2+',
         'homepage'     => '',
