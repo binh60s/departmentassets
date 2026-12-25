@@ -86,7 +86,7 @@ if (isset($_GET['download'])) {
         'LIMIT' => 1
     ])->current();
     $document = new Document();
-    if (!$link || !$document->getFromDB($documentId)) {
+    if (!$link || !$document->getFromDB($documentId) || !empty($document->fields['is_deleted'])) {
         Html::displayNotFoundError();
         exit;
     }
@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     false,
                     ERROR
                 );
-            } elseif (!Document::canCreate()) {
+            } elseif (!Session::haveRight('document', CREATE)) {
                 Session::addMessageAfterRedirect('Tài khoản chưa có quyền tạo tài liệu trong GLPI (Documents).', false, ERROR);
             } else {
                 $input = [
