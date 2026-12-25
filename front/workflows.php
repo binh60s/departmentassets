@@ -16,7 +16,7 @@ echo '<table class="table table-hover"><thead><tr><th>Ticket</th><th>Tiêu đề
 foreach ($DB->request([
     'SELECT' => ['id', 'tickets_id', 'entities_id', 'status', 'current_users_id', 'date_creation'],
     'FROM' => PluginDepartmentassetsWorkflow::TABLE,
-    'ORDER' => 'w.date_creation DESC',
+    'ORDER' => 'date_creation DESC',
     'LIMIT' => 500
 ]) as $row) {
     $ticketItem = new Ticket();
