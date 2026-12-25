@@ -259,9 +259,14 @@ class PluginDepartmentassetsWorkflow
             $status = 'draft';
         }
         if ($form && $form['status'] === 'draft') {
-            return $DB->update(self::FORMS, ['content_html' => $content], ['id' => (int) $form['id'], 'status' => 'draft']);
+            $ok = $DB->update(self::FORMS, ['content_html' => $content], ['id' => (int) $form['id'], 'status' => 'draft']);
+            if ($ok) {
+                self::addEvent((int) $workflow['id'], (int) $form['id'], 'draft_saved', null,
+                    (int) Session::getLoginUserID(), 'Lưu bản nháp ' . $formType . ' phiên bản ' . (int) $form['version'] . '.');
+            }
+            return (bool) $ok;
         }
-        return (bool) $DB->insert(self::FORMS, [
+        $ok = $DB->insert(self::FORMS, [
             'workflows_id' => (int) $workflow['id'],
             'form_type' => $formType,
             'version' => $version,
@@ -269,6 +274,11 @@ class PluginDepartmentassetsWorkflow
             'status' => $status,
             'created_by' => (int) Session::getLoginUserID()
         ]);
+        if ($ok) {
+            self::addEvent((int) $workflow['id'], (int) $DB->insertId(), 'draft_saved', null,
+                (int) Session::getLoginUserID(), 'Tạo bản nháp ' . $formType . ' phiên bản ' . $version . '.');
+        }
+        return (bool) $ok;
     }
 
     public static function route($workflow, $form, $action, $targetUserId, $note)
