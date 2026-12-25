@@ -53,7 +53,7 @@ function plugin_departmentassets_update()
     if (!PluginDepartmentassetsPermission::installRights()) {
         return false;
     }
-    return PluginDepartmentassetsPermission::resetBm07ProfileRights();
+    return true;
 }
 
 /**
