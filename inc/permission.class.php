@@ -26,6 +26,7 @@ class PluginDepartmentassetsPermission
     const BM07_APPROVE = 32768;
     const BM07_MANAGE = 65536; // Legacy bit; no longer exposed.
     const BM07_REJECT = 131072;
+    const ISO_PATTERN_MANAGE = 262144;
 
     public static function getRightsGroups()
     {
@@ -47,6 +48,9 @@ class PluginDepartmentassetsPermission
                 self::BM07_SUBMIT => 'Trình duyệt BM07',
                 self::BM07_APPROVE => 'Phê duyệt BM07',
                 self::BM07_REJECT => 'Từ chối BM07',
+            ],
+            'C. Tài liệu ISO' => [
+                self::ISO_PATTERN_MANAGE => 'Quản lý quy tắc tên file và cấu hình đính kèm ISO',
             ],
         ];
     }
