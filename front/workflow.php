@@ -180,9 +180,19 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
 }
 
 echo '<h3>Lịch sử điều phối</h3><table class="table table-bordered"><thead><tr><th>Thời điểm</th><th>Thao tác</th><th>Người thực hiện</th><th>Người nhận</th><th>Ý kiến</th></tr></thead><tbody>';
+$eventLabels = [
+    'created' => 'Khởi tạo quy trình',
+    'draft_saved' => 'Lưu bản nháp',
+    'forward' => 'Chuyển tiếp',
+    'return' => 'Trả lại',
+    'reassign' => 'Giao lại',
+    'approve' => 'Xác nhận / Phê duyệt',
+    'completed' => 'Hoàn tất quy trình',
+];
 foreach ($events as $event) {
+    $eventLabel = $eventLabels[$event['action']] ?? $event['action'];
     echo '<tr><td>' . plugin_departmentassets_workflow_e($event['date_creation']) . '</td><td>'
-        . plugin_departmentassets_workflow_e($event['action']) . '</td><td>'
+        . plugin_departmentassets_workflow_e($eventLabel) . '</td><td>'
         . plugin_departmentassets_workflow_e($event['from_users_id'] ? getUserName((int) $event['from_users_id']) : '—')
         . '</td><td>' . plugin_departmentassets_workflow_e($event['to_users_id'] ? getUserName((int) $event['to_users_id']) : '—')
         . '</td><td>' . nl2br(plugin_departmentassets_workflow_e($event['note'])) . '</td></tr>';
