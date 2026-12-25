@@ -307,6 +307,17 @@ if (!$id && !isset($_GET['new'])) {
         }
         if (!$hasLinkedRounds) echo "<tr><td colspan='3'>Chưa có đợt kiểm kê liên kết.</td></tr>";
         echo "</tbody></table></div></div>";
+        $canManageIsoDocuments = Session::haveAccessToEntity((int) $row['entities_id'])
+            && (
+                PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
+                || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE)
+            );
+        PluginDepartmentassetsIsoFilePattern::showSection(
+            'BM07',
+            $id,
+            $canManageIsoDocuments,
+            $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/iso_documents.php'
+        );
         echo "<div class='card'><div class='card-header'><strong>Lịch sử trình và phê duyệt</strong></div><div class='table-responsive'><table class='table mb-0'><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Ý kiến</th></tr></thead><tbody>";
         $historyLabels = ['created' => 'Tạo kế hoạch', 'submitted' => 'Trình duyệt', 'approved' => 'Phê duyệt', 'rejected' => 'Từ chối'];
         foreach ($DB->request(['FROM' => PluginDepartmentassetsBm07::APPROVALS, 'WHERE' => ['bm07_plans_id' => $id], 'ORDER' => 'id ASC']) as $a) {
@@ -314,19 +325,6 @@ if (!$id && !isset($_GET['new'])) {
         }
         echo "</tbody></table></div></div>";
     }
-}
-if ($row) {
-    $canManageIsoDocuments = Session::haveAccessToEntity((int) $row['entities_id'])
-        && (
-            PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_UPDATE)
-            || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::BM07_APPROVE)
-        );
-    PluginDepartmentassetsIsoFilePattern::showSection(
-        'BM07',
-        $id,
-        $canManageIsoDocuments,
-        $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/iso_documents.php'
-    );
 }
 echo "</div>";
 Html::footer();
