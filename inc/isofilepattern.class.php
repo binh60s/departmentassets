@@ -86,7 +86,7 @@ class PluginDepartmentassetsIsoFilePattern
      */
     public static function patternToRegex($pattern)
     {
-        $parts = preg_split('/(`{(?:yyyy|yyyymmdd|mmyyyy)`}|<[^<>]+>|#+|`*)/u', (string) $pattern, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $parts = preg_split('/(\\{(?:yyyy|yyyymmdd|mmyyyy)\\}|<[^<>]+>|#+|\\*)/u', (string) $pattern, -1, PREG_SPLIT_DELIM_CAPTURE);
         if (!is_array($parts)) {
             return null;
         }
