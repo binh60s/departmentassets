@@ -94,7 +94,7 @@ class PluginDepartmentassetsWorkflow
                 . '<tr><td><strong>Nhân sự phụ trách</strong></td><td>&nbsp;</td></tr>'
                 . '<tr><td><strong>Nguồn lực cần thiết</strong></td><td>&nbsp;</td></tr>'
                 . '</table><br><table style="width:100%;border-collapse:collapse;text-align:center" cellpadding="6">'
-                . '<tr><td><strong>PHÒNG NHÂN SỰ / HÀNH CHÁNH</strong></td><td><strong>PHÒNG IT</strong></td></tr>'
+                . '<tr><td><strong>PHÒNG NHÂN SỰ</strong></td><td><strong>PHÒNG IT</strong></td></tr>'
                 . '<tr><td style="height:95px;vertical-align:bottom">Ký, ghi rõ họ tên</td><td style="vertical-align:bottom">Ký, ghi rõ họ tên</td></tr>'
                 . '<tr><td><strong>PHÒNG KẾ TOÁN</strong></td><td><strong>LÃNH ĐẠO</strong></td></tr>'
                 . '<tr><td style="height:95px;vertical-align:bottom">Ký, ghi rõ họ tên</td><td style="vertical-align:bottom">Ký, ghi rõ họ tên</td></tr>'
