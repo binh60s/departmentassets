@@ -189,29 +189,38 @@ class PluginDepartmentassetsWorkflow
         if ($existing) {
             return (int) $existing['id'];
         }
-        $ok = $DB->insert(self::TABLE, [
-            'tickets_id' => (int) $ticket['id'],
-            'entities_id' => (int) $ticket['entities_id'],
-            'status' => 'in_progress',
-            'current_users_id' => (int) Session::getLoginUserID(),
-            'created_by' => (int) Session::getLoginUserID(),
-            'date_mod' => date('Y-m-d H:i:s')
-        ]);
-        if (!$ok) {
+        $DB->beginTransaction();
+        try {
+            $ok = $DB->insert(self::TABLE, [
+                'tickets_id' => (int) $ticket['id'],
+                'entities_id' => (int) $ticket['entities_id'],
+                'status' => 'in_progress',
+                'current_users_id' => (int) Session::getLoginUserID(),
+                'created_by' => (int) Session::getLoginUserID(),
+                'date_mod' => date('Y-m-d H:i:s')
+            ]);
+            if (!$ok) {
+                throw new RuntimeException('Không tạo được hồ sơ workflow.');
+            }
+            $workflowId = (int) $DB->insertId();
+            $description = (string) ($ticket['content'] ?? '');
+            if (!$DB->insert(self::FORMS, [
+                'workflows_id' => $workflowId,
+                'form_type' => 'BM01',
+                'version' => 1,
+                'content_html' => $description,
+                'status' => 'draft',
+                'created_by' => (int) Session::getLoginUserID()
+            ]) || !self::addEvent($workflowId, null, 'created', null,
+                (int) Session::getLoginUserID(), 'Khởi tạo quy trình từ Ticket GLPI.')) {
+                throw new RuntimeException('Không khởi tạo được biểu mẫu BM01 hoặc nhật ký.');
+            }
+            $DB->commit();
+            return $workflowId;
+        } catch (Throwable $e) {
+            $DB->rollBack();
             return false;
         }
-        $workflowId = (int) $DB->insertId();
-        $description = (string) ($ticket['content'] ?? '');
-        $DB->insert(self::FORMS, [
-            'workflows_id' => $workflowId,
-            'form_type' => 'BM01',
-            'version' => 1,
-            'content_html' => $description,
-            'status' => 'draft',
-            'created_by' => (int) Session::getLoginUserID()
-        ]);
-        self::addEvent($workflowId, null, 'created', null, (int) Session::getLoginUserID(), 'Khởi tạo quy trình từ Ticket GLPI.');
-        return $workflowId;
     }
 
     public static function addEvent($workflowId, $formId, $action, $toUserId, $fromUserId, $note)
