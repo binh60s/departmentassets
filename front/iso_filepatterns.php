@@ -21,6 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['save_pattern'])) {
         $id = (int) ($_POST['id'] ?? 0);
         $pattern = trim((string) ($_POST['pattern'] ?? ''));
+        // Repair angle brackets that may have been saved as literal HTML entities.
+        $pattern = str_ireplace(['&#60;', '&#62;'], ['<', '>'], $pattern);
         $comment = trim((string) ($_POST['comment'] ?? ''));
         $sortOrder = (int) ($_POST['sort_order'] ?? 0);
         $active = isset($_POST['is_active']) ? 1 : 0;
