@@ -142,6 +142,39 @@ class PluginDepartmentassetsPermission
     }
 
     /**
+     * Synchronize the plugin rights for the profile currently selected in GLPI.
+     *
+     * GLPI calls the change_profile hook after replacing glpiactiveprofile.
+     * Keeping this value synchronized prevents permissions from the previous
+     * profile remaining active in the current session.
+     */
+    public static function changeProfile()
+    {
+        global $DB;
+
+        $activeProfileId = (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
+        if ($activeProfileId <= 0) {
+            return;
+        }
+
+        $activeRight = $DB->request([
+            'SELECT' => ['rights'],
+            'FROM' => 'glpi_profilerights',
+            'WHERE' => [
+                'profiles_id' => $activeProfileId,
+                'name' => self::RIGHT_NAME,
+            ],
+            'LIMIT' => 1,
+        ])->current();
+
+        $_SESSION['glpiactiveprofile'][self::RIGHT_NAME] = $activeRight
+            ? (int) $activeRight['rights']
+            : 0;
+
+        unset($_SESSION['glpimenu']);
+    }
+
+    /**
      * Register the plugin right and ensure every GLPI profile has a rights row.
      * BM07 rights are intentionally left for the administrator to configure.
      */
@@ -171,22 +204,7 @@ class PluginDepartmentassetsPermission
 
         ProfileRight::cleanAllPossibleRights();
 
-        $activeProfileId = (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
-        if ($activeProfileId > 0) {
-            $activeRight = $DB->request([
-                'SELECT' => ['rights'],
-                'FROM' => 'glpi_profilerights',
-                'WHERE' => [
-                    'profiles_id' => $activeProfileId,
-                    'name' => $rightName,
-                ],
-                'LIMIT' => 1,
-            ])->current();
-            $_SESSION['glpiactiveprofile'][$rightName] = $activeRight
-                ? (int) $activeRight['rights']
-                : 0;
-            unset($_SESSION['glpimenu']);
-        }
+        self::changeProfile();
 
         return true;
     }
