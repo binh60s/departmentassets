@@ -22,6 +22,12 @@ function plugin_init_departmentassets()
         'addtabon' => ['Ticket'],
     ]);
 
+    // Refresh plugin-specific rights whenever GLPI switches the active profile.
+    $PLUGIN_HOOKS[Hooks::CHANGE_PROFILE]['departmentassets'] = [
+        PluginDepartmentassetsPermission::class,
+        'changeProfile',
+    ];
+
     if (Session::getLoginUserID()) {
         $PLUGIN_HOOKS[Hooks::MENU_TOADD]['departmentassets'] = [
             'tools' => PluginDepartmentassetsMenu::class,
