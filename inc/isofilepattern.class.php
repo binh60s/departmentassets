@@ -114,11 +114,20 @@ class PluginDepartmentassetsIsoFilePattern
         return '~^' . $regex . '$~u';
     }
 
-    public static function validateFilename($formType, $filename, &$matchedPattern = null)
+    public static function getActivePatternValues($formType)
     {
-        $filename = (string) $filename;
+        $values = [];
+        foreach (self::getPatterns($formType, true) as $row) {
+            $values[] = (string) $row['pattern'];
+        }
+        return $values;
+    }
+
+    public static function validateDocumentName($formType, $documentName, &$matchedPattern = null)
+    {
+        $documentName = trim((string) $documentName);
         $matchedPattern = null;
-        if ($filename === '' || strpos($filename, '/') !== false || strpos($filename, '\\') !== false) {
+        if ($documentName === '' || strpos($documentName, '/') !== false || strpos($documentName, '\\\\') !== false) {
             return false;
         }
         $patterns = self::getPatterns($formType, true);
@@ -127,7 +136,7 @@ class PluginDepartmentassetsIsoFilePattern
         }
         foreach ($patterns as $row) {
             $regex = self::patternToRegex($row['pattern']);
-            if ($regex !== null && @preg_match($regex, $filename) === 1) {
+            if ($regex !== null && @preg_match($regex, $documentName) === 1) {
                 $matchedPattern = $row['pattern'];
                 return true;
             }
@@ -186,11 +195,22 @@ class PluginDepartmentassetsIsoFilePattern
             echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('form_type', ['value' => $formType]);
             echo Html::hidden('record_id', ['value' => (int) $itemId]);
-            echo "<div class='row g-2'><div class='col-12'><label class='form-label' for='iso_document_name'>Tên tài liệu</label><input class='form-control' type='text' id='iso_document_name' name='name' maxlength='250' required></div>";
+            $activePatterns = self::getActivePatternValues($formType);
+            $defaultName = $activePatterns ? $activePatterns[0] : '';
+            echo "<div class='row g-2'><div class='col-12'><label class='form-label' for='iso_document_name'>Tên tài liệu</label><input class='form-control' type='text' id='iso_document_name' name='name' maxlength='250' value='" . htmlspecialchars($defaultName, ENT_QUOTES, 'UTF-8') . "' required></div>";
             echo "<div class='col-12'>";
             Html::file(['name' => 'filename', 'multiple' => false, 'required' => true]);
             echo "</div><div class='col-12'><button class='btn btn-primary' type='submit' name='upload_iso_document' value='1'>Đính kèm tài liệu</button></div></div>";
-            echo "<div class='form-text'>Tên file gốc được kiểm tra theo quy tắc đang kích hoạt. Dung lượng và loại file theo cấu hình GLPI.</div></form>";
+            if ($activePatterns) {
+                echo "<div class='form-text mt-2'><strong>Mẫu tên tài liệu đang áp dụng:</strong><ul class='mb-1'>";
+                foreach ($activePatterns as $activePattern) {
+                    echo "<li><code>" . htmlspecialchars($activePattern, ENT_QUOTES, 'UTF-8') . "</code></li>";
+                }
+                echo "</ul>Tên tài liệu trong GLPI phải khớp một trong các mẫu trên. Tên file gốc không bị kiểm tra theo pattern; dung lượng và loại file theo cấu hình GLPI.</div>";
+            } else {
+                echo "<div class='form-text mt-2'>Chưa có pattern đang kích hoạt cho biểu mẫu này. Tên tài liệu không bị giới hạn theo pattern; dung lượng và loại file theo cấu hình GLPI.</div>";
+            }
+            echo "</form>";
         }
         if ($canManage && !$canUpload) {
             echo "<div class='alert alert-warning'>Bạn có quyền quản lý biểu mẫu nhưng chưa có quyền tạo tài liệu trong GLPI (Documents).</div>";
