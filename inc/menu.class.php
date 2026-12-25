@@ -25,6 +25,7 @@ class PluginDepartmentassetsMenu extends CommonGLPI
             . '/front/inventories.php';
 
         $bm07Url = Plugin::getWebDir('departmentassets', false) . '/front/bm07.php';
+        $isoPatternsUrl = Plugin::getWebDir('departmentassets', false) . '/front/iso_filepatterns.php';
 
         $menu = [
             'is_multi_entries' => true,
@@ -39,6 +40,7 @@ class PluginDepartmentassetsMenu extends CommonGLPI
         ];
 
         require_once __DIR__ . '/permission.class.php';
+        require_once __DIR__ . '/isofilepattern.class.php';
         if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)) {
             $menu['departmentassets_inventory'] = [
                 'title' => 'Quản lý kiểm kê',
@@ -56,6 +58,15 @@ class PluginDepartmentassetsMenu extends CommonGLPI
                 'page' => $bm07Url,
                 'icon' => 'ti ti-file-description',
                 'links' => ['search' => $bm07Url],
+            ];
+        }
+
+        if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsIsoFilePattern::RIGHT_MANAGE)) {
+            $menu['departmentassets_iso_patterns'] = [
+                'title' => 'Quy tắc tên file ISO',
+                'page' => $isoPatternsUrl,
+                'icon' => 'ti ti-file-check',
+                'links' => ['search' => $isoPatternsUrl],
             ];
         }
 
