@@ -3,6 +3,7 @@ include('../../../inc/includes.php');
 require_once __DIR__ . '/../inc/asset.class.php';
 require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
+require_once __DIR__ . '/../inc/isofilepattern.class.php';
 require_once __DIR__ . '/../inc/spreadsheetml.class.php';
 Session::checkCentralAccess();
 
@@ -478,5 +479,14 @@ document.addEventListener('click', function (event) {
 </style>
 HTML;
 
+echo "<style>@media print { .departmentassets-iso-documents { display: none !important; } }</style>";
+$canManageIsoDocuments = PluginDepartmentassetsPermission::canManageInventory((int) $inventory['entities_id'])
+    && $inventory['status'] !== 'locked';
+PluginDepartmentassetsIsoFilePattern::showSection(
+    'BM08',
+    $inventoryId,
+    $canManageIsoDocuments,
+    $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/iso_documents.php'
+);
 echo "<div class='departmentassets-page-bottom-spacing' aria-hidden='true'><br><br><br><br></div>";
 Html::footer();
