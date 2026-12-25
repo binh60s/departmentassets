@@ -114,6 +114,9 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
     } else {
         $content = $form ? (string) $form['content_html'] : '';
         if (!$form && $type === 'BM01') $content = (string) ($ticket->fields['content'] ?? '');
+        if (!$form && in_array($type, ['BM02', 'BM03'], true)) {
+            $content = PluginDepartmentassetsWorkflow::getDefaultTemplate($type, $ticketsId);
+        }
         $canEdit = !$form
             ? ($type !== 'BM01' && PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_MANAGE))
             : PluginDepartmentassetsWorkflow::canEditForm($workflow, $form);
@@ -122,7 +125,15 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
             echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
             echo Html::hidden('tickets_id', ['value' => $ticketsId]);
             echo Html::hidden('form_type', ['value' => $type]);
-            echo '<textarea class="form-control" rows="12" name="content_html">' . plugin_departmentassets_workflow_e($content) . '</textarea>';
+            Html::textarea([
+                'name' => 'content_html',
+                'value' => $content,
+                'enable_richtext' => true,
+                'enable_fileupload' => false,
+                'enable_images' => false,
+                'cols' => 12,
+                'rows' => 24,
+            ]);
             echo '<p class="text-muted">Có thể nhập nội dung HTML đã định dạng theo mẫu ISO. Bản trình sẽ được khóa và lưu phiên bản.</p>';
             echo '<button class="btn btn-primary" type="submit" name="save_form" value="1">Lưu bản nháp ' . $type . '</button>';
             echo '</form>';
