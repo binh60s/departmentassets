@@ -218,12 +218,13 @@ class PluginDepartmentassetsIsoFilePattern
         if (!$documents) {
             echo "<div class='text-muted'>Chưa có tài liệu đính kèm.</div>";
         } else {
-            echo "<div class='table-responsive'><table class='table table-sm table-striped mb-0'><thead><tr><th>Tên file</th><th>Người đính kèm</th><th>Thời điểm</th><th></th></tr></thead><tbody>";
+            echo "<div class='table-responsive'><table class='table table-sm table-striped mb-0'><thead><tr><th>Tên tài liệu</th><th>Tên file gốc</th><th>Người đính kèm</th><th>Thời điểm</th><th></th></tr></thead><tbody>";
             foreach ($documents as $entry) {
                 $link = $entry['link'];
                 $doc = $entry['document'];
                 $download = $baseUrl . '?download=' . (int) $doc['id'] . '&form_type=' . rawurlencode($formType) . '&record_id=' . (int) $itemId;
-                echo "<tr><td><a href='" . htmlspecialchars($download, ENT_QUOTES, 'UTF-8') . "' target='_blank' rel='noopener'>" . htmlspecialchars($doc['filename'] ?: $doc['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</a></td>";
+                echo "<tr><td><a href='" . htmlspecialchars($download, ENT_QUOTES, 'UTF-8') . "' target='_blank' rel='noopener'>" . htmlspecialchars($doc['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</a></td>";
+                echo "<td>" . htmlspecialchars($doc['filename'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>";
                 echo "<td>" . htmlspecialchars(getUserName((int) $link['created_by']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>";
                 echo "<td>" . htmlspecialchars($link['date_creation'], ENT_QUOTES, 'UTF-8') . "</td><td class='text-nowrap'>";
                 if ($canManage) {
