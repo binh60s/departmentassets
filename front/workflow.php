@@ -143,7 +143,7 @@ foreach (['BM01' => 'Phiếu yêu cầu bảo trì / sửa chữa / nâng cấp'
             echo '<p class="text-muted">Chưa tạo biểu mẫu này.</p>';
         }
     }
-    if ($form && in_array($form['status'], ['draft', 'submitted'], true)
+    if ($form && in_array($form['status'], ['draft', 'submitted', 'approved'], true)
         && PluginDepartmentassetsWorkflow::hasRight(PluginDepartmentassetsWorkflow::RIGHT_ROUTE)) {
         echo '<form method="post" class="mt-3">';
         echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
