@@ -156,7 +156,7 @@ class PluginDepartmentassetsWorkflow
         foreach ($DB->request([
             'SELECT' => ['users_id'],
             'FROM' => 'glpi_tickets_users',
-            'WHERE' => ['tickets_id' => (int) ($ticket['id'] ?? 0), 'type' => CommonITILActor::REQUESTER],
+            'WHERE' => ['tickets_id' => (int) ($ticket['id'] ?? 0), 'type' => 1],
             'ORDER' => 'id ASC'
         ]) as $actor) {
             $name = getUserName((int) $actor['users_id']);
@@ -343,6 +343,9 @@ class PluginDepartmentassetsWorkflow
     public static function saveDraft($workflow, $formType, $content)
     {
         global $DB;
+        if ($formType === 'BM01') {
+            return false; // BM01 is rendered from the native GLPI Ticket and is not edited here.
+        }
         $forms = self::getForms((int) $workflow['id']);
         $form = $forms[$formType] ?? null;
         if ($form && !self::canEditForm($workflow, $form)) {
