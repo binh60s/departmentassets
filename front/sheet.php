@@ -10,7 +10,14 @@ global $DB, $CFG_GLPI;
 
 function plugin_departmentassets_sheet_escape($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
@@ -63,7 +70,14 @@ function plugin_departmentassets_sheet_asset_table_rows($assets, $relations, $re
 
 function plugin_departmentassets_sheet_entity_label($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
     $parts = preg_split('/\\s*>\\s*/u', $value);
     $label = trim((string) end($parts));
     return $label !== '' ? $label : '—';
@@ -207,7 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sheet_confirm'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sheet_save'])) {
-    if (!Session::haveAccessToEntity((int) $sheet['entities_id'])) {
+    if (!PluginDepartmentassetsPermission::canConfirmSheet((int) $sheet['entities_id'])) {
         Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
     }
 
@@ -489,9 +503,10 @@ $confirmedAt = $sheet['confirmed_at'] ?? '—';
 
 $baseUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/';
 $entityName = Dropdown::getDropdownName('glpi_entities', (int) $sheet['entities_id']);
-$isEditable = $inventory['status'] === 'open' && $sheet['status'] === 'open';
-$canConfirm = $isEditable && !empty($sheet['checked_at'])
+$isEditable = $inventory['status'] === 'open'
+    && $sheet['status'] === 'open'
     && PluginDepartmentassetsPermission::canConfirmSheet((int) $sheet['entities_id']);
+$canConfirm = $isEditable && !empty($sheet['checked_at']);
 
 Html::header('Danh sách tài sản kiểm kê', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
 
@@ -626,7 +641,7 @@ HTML;
 
 if ($canConfirm) {
     echo "<div class='card mt-3'><div class='card-body d-flex align-items-center justify-content-between flex-wrap gap-2'>";
-    echo "<div><strong>Xác nhận Sheet</strong><div class='text-muted'>Trưởng phòng, Trưởng ban kiểm kê hoặc Super-Admin có quyền trên Entity phòng ban có thể xác nhận Sheet đã hoàn tất.</div></div>";
+    echo "<div><strong>Xác nhận Sheet</strong><div class='text-muted'>Người được cấp quyền Quản lý đợt và có quyền truy cập Entity phòng ban có thể lưu tạm hoặc xác nhận Sheet đã hoàn tất. Xác nhận sẽ khóa Sheet và gửi kết quả cho Ban kiểm kê.</div></div>";
     echo "<form method='post' onsubmit=\"return confirm('Xác nhận Sheet đã hoàn tất? Sau khi xác nhận sẽ không thể sửa kết quả.');\">";
     echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo Html::hidden('sheet_id', ['value' => $sheetId]);
