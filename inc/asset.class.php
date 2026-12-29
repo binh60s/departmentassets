@@ -302,7 +302,7 @@ class PluginDepartmentassetsAsset
     /**
      * Build Monitor configuration:
      * Device Type - Manufacturer - Model - Comment.
-     * Missing values are omitted; comment is always appended last.
+     * Missing and duplicate values are omitted; comment is appended last.
      */
     private static function getMonitorConfigurations($rows)
     {
@@ -346,29 +346,29 @@ class PluginDepartmentassetsAsset
 
         $configurations = [];
         foreach ($rows as $row) {
+            $candidates = [
+                $types[(int) ($row['monitortypes_id'] ?? 0)] ?? '',
+                $manufacturers[(int) ($row['manufacturers_id'] ?? 0)] ?? '',
+                trim((string) ($row['brand'] ?? '')),
+                $models[(int) ($row['monitormodels_id'] ?? 0)] ?? '',
+                trim((string) ($row['comment'] ?? '')),
+            ];
+
+            // Avoid repeating identical values (case-insensitive), while
+            // preserving the original Type - Manufacturer - Model - Comment order.
             $parts = [];
-
-            $typeName = $types[(int) ($row['monitortypes_id'] ?? 0)] ?? '';
-            if ($typeName !== '') {
-                $parts[] = $typeName;
-            }
-
-            $manufacturer = $manufacturers[(int) ($row['manufacturers_id'] ?? 0)] ?? '';
-            if ($manufacturer === '') {
-                $manufacturer = trim((string) ($row['brand'] ?? ''));
-            }
-            if ($manufacturer !== '') {
-                $parts[] = $manufacturer;
-            }
-
-            $model = $models[(int) ($row['monitormodels_id'] ?? 0)] ?? '';
-            if ($model !== '') {
-                $parts[] = $model;
-            }
-
-            $comment = trim((string) ($row['comment'] ?? ''));
-            if ($comment !== '') {
-                $parts[] = $comment;
+            $seen = [];
+            foreach ($candidates as $candidate) {
+                $candidate = trim((string) $candidate);
+                if ($candidate === '') {
+                    continue;
+                }
+                $key = strtolower($candidate);
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+                $parts[] = $candidate;
             }
 
             $configurations[(int) $row['id']] = implode(' - ', $parts);
