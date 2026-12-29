@@ -42,6 +42,11 @@ function plugin_departmentassets_report_user($id)
 }
 
 
+function plugin_departmentassets_report_format_configuration($value)
+{
+    return preg_replace('/\\s*;\\s*/u', ";\\n", (string) $value);
+}
+
 function plugin_departmentassets_report_asset_table_rows($assets, $relations, $renderAsset)
 {
     $byKey = [];
@@ -298,7 +303,7 @@ if (($_GET['export'] ?? '') === 'xls') {
         $assetEntity = Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']);
         $assetRows[] = ['style' => ($assetIndex++ % 2 === 0 ? 'body' : 'alt'), 'cells' => [
             plugin_departmentassets_report_entity_label($sheet['name']),
-            $asset['itemtype'], $asset['snapshot_name'], $asset['configuration'],
+            $asset['itemtype'], $asset['snapshot_name'], plugin_departmentassets_report_format_configuration($asset['configuration']),
             $asset['snapshot_serial'], $asset['snapshot_otherserial'],
             plugin_departmentassets_report_entity_label($assetEntity), $location, $asset['ownership'],
             plugin_departmentassets_report_user($asset['users_id']),
@@ -365,7 +370,7 @@ if (($_GET['export'] ?? '') === 'csv') {
             $sheet['confirmed_at'] ?: '',
             $asset['itemtype'],
             $asset['snapshot_name'],
-            $asset['configuration'],
+            plugin_departmentassets_report_format_configuration($asset['configuration']),
             $asset['snapshot_serial'],
             $asset['snapshot_otherserial'],
             Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']),
@@ -440,7 +445,9 @@ echo plugin_departmentassets_report_asset_table_rows($assets, $snapshotRelations
     $html .= "<td><strong>" . $assetNameHtml . "</strong></td>";
     $html .= "<td>" . plugin_departmentassets_report_escape($asset['entity_label']) . "</td>";
     $html .= "<td>" . plugin_departmentassets_report_escape($location) . "</td>";
-    $html .= "<td>" . nl2br(plugin_departmentassets_report_escape($asset['configuration'] ?: '—')) . "</td>";
+    $html .= "<td style='white-space:normal;overflow-wrap:anywhere;word-break:break-word;'>"
+        . nl2br(plugin_departmentassets_report_escape(plugin_departmentassets_report_format_configuration($asset['configuration'] ?: '—')))
+        . "</td>";
     $html .= "<td>" . plugin_departmentassets_report_escape($asset['snapshot_serial'] ?: '—') . "</td>";
     $html .= "<td>" . plugin_departmentassets_report_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
     $html .= "<td>" . plugin_departmentassets_report_escape($asset['ownership']) . "</td>";
