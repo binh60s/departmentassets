@@ -692,8 +692,8 @@ class PluginDepartmentassetsInventory
             }
         }
 
-        // Upgrade existing notes in place. Legacy records become department opinions;
-        // keep old creator columns for compatibility, but updated_by is the owner/editor.
+        // Upgrade existing notes in place. Preserve the original creator separately
+        // from updated_by, which records the most recent editor.
         $notesTable = 'glpi_plugin_departmentassets_inventory_notes';
         if (!$DB->fieldExists($notesTable, 'record_type')) {
             if (!$DB->queryOrDie(
@@ -710,6 +710,19 @@ class PluginDepartmentassetsInventory
             )) {
                 return false;
             }
+        }
+
+        // Backfill legacy department opinions whose creator was previously
+        // represented only by updated_by. This keeps ownership stable on edits.
+        if (!$DB->queryOrDie(
+            "UPDATE `$notesTable`
+             SET `created_by` = `updated_by`
+             WHERE `record_type` = 'department_opinion'
+               AND `created_by` = 0
+               AND `updated_by` > 0",
+            'Backfill department opinion creators'
+        )) {
+            return false;
         }
         return true;
     }
