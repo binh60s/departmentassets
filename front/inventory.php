@@ -382,9 +382,9 @@ echo "</div>";
 
 if ($canManage && $inventory['status'] === 'open') {
     echo "<div class='card mb-3'><div class='card-body d-flex align-items-center justify-content-between flex-wrap gap-3'>";
-    echo "<div><strong>Chốt đợt kiểm kê</strong><div class='text-muted'>Chỉ chốt được khi tất cả " . $totalSheets . " Sheet đã được trưởng phòng xác nhận. Hiện còn " . $unconfirmedSheets . " Sheet chưa xác nhận.</div></div>";
+    echo "<div><strong>Chốt đợt kiểm kê</strong><div class='text-muted'>Chỉ chốt sau khi Part II – BM-08 đã hoàn tất và tất cả " . $totalSheets . " Sheet đã được xác nhận. Hiện còn " . $unconfirmedSheets . " Sheet chưa xác nhận.</div></div>";
     if ($allConfirmed) {
-        echo "<form method='post' onsubmit=\"return confirm('Chốt đợt kiểm kê? Sau thao tác này toàn bộ dữ liệu sẽ chuyển sang chỉ xem.');\">";
+        echo "<form method='post' onsubmit=\"return confirm('Xác nhận Part II – BM-08 đã hoàn tất và chốt đợt kiểm kê? Sau thao tác này toàn bộ dữ liệu sẽ chuyển sang chỉ xem.');\">";
         echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
         echo Html::hidden('inventory_id', ['value' => $inventoryId]);
         echo "<button class='btn btn-danger' name='close_inventory' value='1'>CHỐT ĐỢT KIỂM KÊ</button></form>";
