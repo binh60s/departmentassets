@@ -22,6 +22,11 @@ function plugin_departmentassets_sheet_escape($value)
 }
 
 
+function plugin_departmentassets_sheet_format_configuration($value)
+{
+    return preg_replace('/\\s*;\\s*/u', ";\\n", (string) $value);
+}
+
 function plugin_departmentassets_sheet_asset_table_rows($assets, $relations, $renderAsset)
 {
     $byKey = [];
@@ -446,7 +451,7 @@ if (($_GET['export'] ?? '') === 'xls') {
         $user = (int) $asset['users_id'] > 0 ? getUserName((int) $asset['users_id']) : '';
         $exportRows[] = ['style' => ($exportIndex++ % 2 === 0 ? 'body' : 'alt'), 'cells' => [
             plugin_departmentassets_sheet_entity_label($sheet['name']), $itemTypeLabel, $location,
-            $asset['snapshot_name'], $asset['configuration'], $asset['snapshot_serial'],
+            $asset['snapshot_name'], plugin_departmentassets_sheet_format_configuration($asset['configuration']), $asset['snapshot_serial'],
             $asset['snapshot_otherserial'], plugin_departmentassets_sheet_entity_label($entity),
             $user, ((int) ($result['is_present'] ?? 0) === 1 ? 'Có' : 'Không'),
             (string) ($result['note'] ?? '')
@@ -480,7 +485,7 @@ if (($_GET['export'] ?? '') === 'csv') {
         $user = (int) $asset['users_id'] > 0 ? getUserName((int) $asset['users_id']) : '';
         $row = [
             $sheet['name'], $itemTypeLabel, $location, $asset['snapshot_name'],
-            $asset['configuration'], $asset['snapshot_serial'], $asset['snapshot_otherserial'],
+            plugin_departmentassets_sheet_format_configuration($asset['configuration']), $asset['snapshot_serial'], $asset['snapshot_otherserial'],
             $entity, $user, ((int) ($result['is_present'] ?? 0) === 1 ? 'Có' : 'Không'),
             (string) ($result['note'] ?? '')
         ];
@@ -553,7 +558,6 @@ echo "<style>
     white-space: nowrap;
 }
 .departmentassets-sheet-table td:nth-child(2),
-.departmentassets-sheet-table td:nth-child(5),
 .departmentassets-sheet-table td:nth-child(6),
 .departmentassets-sheet-table td:nth-child(9) {
     white-space: nowrap;
@@ -600,7 +604,9 @@ echo plugin_departmentassets_sheet_asset_table_rows($assets, $snapshotRelations,
         ? "<a href='" . htmlspecialchars($assetUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>" . $assetName . "</a>"
         : $assetName;
     $html .= "<td><strong>" . $assetNameHtml . "</strong></td>";
-    $html .= "<td>" . nl2br(plugin_departmentassets_sheet_escape($asset['configuration'] ?: '—')) . "</td>";
+    $html .= "<td style='white-space:normal;overflow-wrap:anywhere;word-break:break-word;'>"
+        . nl2br(plugin_departmentassets_sheet_escape(plugin_departmentassets_sheet_format_configuration($asset['configuration'] ?: '—')))
+        . "</td>";
     $html .= "<td>" . plugin_departmentassets_sheet_escape($asset['snapshot_serial'] ?: '—') . "</td>";
     $html .= "<td>" . plugin_departmentassets_sheet_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
     $html .= "<td>" . plugin_departmentassets_sheet_escape($assetEntityName) . "</td>";
