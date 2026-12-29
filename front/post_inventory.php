@@ -5,7 +5,8 @@ require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 Session::checkCentralAccess();
 
-if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)) {
+if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)
+    && !PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)) {
     Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
 }
 
@@ -23,7 +24,14 @@ function plugin_departmentassets_post_user($userId)
 
 function plugin_departmentassets_post_sheet_label($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
     $parts = preg_split('/\s*>\s*/u', $value);
     $label = trim((string) end($parts));
     return $label !== '' ? $label : '—';
@@ -138,7 +146,7 @@ if (empty($inventory['snapshot_at']) || !in_array($inventory['status'], ['open',
     Html::displayErrorAndDie('Chức năng ghi nhận chỉ khả dụng sau khi có snapshot.');
 }
 
-$canEditData = in_array($inventory['status'], ['open', 'closed'], true);
+$canEditData = $inventory['status'] === 'open';
 $canAddNote = $canEditData && PluginDepartmentassetsPermission::canCreatePostInventoryNote(
     (int) $inventory['entities_id'],
     !empty($accessibleSheets)
@@ -352,6 +360,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'inventories_id' => $inventoryId,
                 'note_text' => $noteText,
                 'record_type' => 'department_opinion',
+                'created_by' => $currentUserId,
+                'date_creation' => $now,
                 'updated_by' => $currentUserId,
                 'date_mod' => $now,
             ])) {
@@ -413,15 +423,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (isset($_POST['update_note'])) {
             $noteId = (int) ($_POST['note_id'] ?? 0);
             $note = $DB->request([
-                'SELECT' => ['id', 'updated_by', 'record_type'],
+                'SELECT' => ['id', 'created_by', 'updated_by', 'record_type'],
                 'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
             if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
-                (int) ($note['updated_by'] ?? 0),
+                ((int) ($note['created_by'] ?? 0) > 0
+                    ? (int) $note['created_by']
+                    : (int) ($note['updated_by'] ?? 0)),
                 (int) $inventory['entities_id'],
-                !empty($accessibleSheets)
+                !empty($accessibleSheets),
+                (string) $inventory['status']
             )) {
                 throw new RuntimeException('Chỉ người tạo ghi nhận mới được sửa ghi nhận này.');
             }
@@ -528,15 +541,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (isset($_POST['delete_note'])) {
             $noteId = (int) ($_POST['note_id'] ?? 0);
             $note = $DB->request([
-                'SELECT' => ['id', 'updated_by', 'record_type'],
+                'SELECT' => ['id', 'created_by', 'updated_by', 'record_type'],
                 'FROM' => 'glpi_plugin_departmentassets_inventory_notes',
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
             if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
-                (int) ($note['updated_by'] ?? 0),
+                ((int) ($note['created_by'] ?? 0) > 0
+                    ? (int) $note['created_by']
+                    : (int) ($note['updated_by'] ?? 0)),
                 (int) $inventory['entities_id'],
-                !empty($accessibleSheets)
+                !empty($accessibleSheets),
+                (string) $inventory['status']
             )) {
                 throw new RuntimeException('Chỉ người tạo ghi nhận mới được xóa ghi nhận này.');
             }
@@ -675,13 +691,18 @@ if (!$notes) {
     echo "<div class='text-muted'>Chưa có ý kiến phòng ban.</div>";
 } else {
     foreach ($notes as $noteId => $note) {
+        $noteOwnerId = (int) ($note['created_by'] ?? 0);
+        if ($noteOwnerId <= 0) {
+            $noteOwnerId = (int) ($note['updated_by'] ?? 0);
+        }
         $canEdit = PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
-            (int) $note['updated_by'],
+            $noteOwnerId,
             (int) $inventory['entities_id'],
-            !empty($accessibleSheets)
+            !empty($accessibleSheets),
+            (string) $inventory['status']
         );
         echo "<article class='border rounded p-3 mb-3 post-note'>";
-        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ý kiến #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($note['updated_by'])) . " · " . plugin_departmentassets_post_escape($note['date_mod']) . "</div></div>";
+        echo "<div class='d-flex justify-content-between align-items-start gap-2 flex-wrap'><div><strong>Ý kiến #" . (int) $noteId . "</strong><div class='text-muted'>Người ghi: " . plugin_departmentassets_post_escape(plugin_departmentassets_post_user($noteOwnerId)) . " · " . plugin_departmentassets_post_escape($note['date_mod']) . "</div></div>";
         if ($canEdit) {
             echo "<span class='badge text-bg-light'>Bạn có thể chỉnh sửa ý kiến này</span>";
         }
