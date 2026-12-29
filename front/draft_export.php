@@ -17,7 +17,7 @@ $summaryRows = [
     ['style' => 'title', 'height' => 30, 'cells' => ['DANH SÁCH TÀI SẢN DỰ KIẾN KIỂM KÊ']],
     ['style' => 'meta', 'cells' => [['value' => 'Mã đợt', 'style' => 'label'], $inventory['code']]],
     ['style' => 'meta', 'cells' => [['value' => 'Tên đợt', 'style' => 'label'], $inventory['name']]],
-    ['style' => 'meta', 'cells' => [['value' => 'Trạng thái', 'style' => 'label'], 'Nháp – chưa tạo Snapshot']]],
+    ['style' => 'meta', 'cells' => [['value' => 'Trạng thái', 'style' => 'label'], 'Nháp – chưa tạo Snapshot']],
     ['style' => 'meta', 'cells' => [['value' => 'Ngày xuất', 'style' => 'label'], date('d/m/Y H:i:s')]],
     ['style' => 'meta', 'cells' => [['value' => 'Lưu ý', 'style' => 'label'], 'Danh sách dự kiến phục vụ hồ sơ BM07; không phải Snapshot và không phải kết quả kiểm kê chính thức.']],
     ['style' => 'body', 'cells' => []],
