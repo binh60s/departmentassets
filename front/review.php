@@ -8,6 +8,11 @@ global $DB, $CFG_GLPI;
 $isAjaxRequest = isset($_SERVER['HTTP_X_REQUESTED_WITH'])
     && strtolower((string) $_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
 
+function plugin_departmentassets_review_format_configuration($value)
+{
+    return preg_replace('/\\s*;\\s*/u', ";\n", (string) $value);
+}
+
 function plugin_departmentassets_review_escape($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -282,7 +287,7 @@ foreach ($preview['entities'] as $entityId => $entity) {
         foreach ($typeAssets as $asset) {
             $key = $asset['itemtype'] . ':' . (int) $asset['id'];
             $excluded = $asset['is_excluded'] || $sheetExcluded;
-            echo "<div class='scope-tree-leaf scope-asset-leaf'><div class='scope-asset-description'><strong>" . plugin_departmentassets_review_escape($asset['name']) . "</strong> <span class='text-muted'>(#" . (int) $asset['id'] . ") · Serial: " . plugin_departmentassets_review_escape($asset['serial'] ?: '—') . " · Mã tài sản (ezBook): " . plugin_departmentassets_review_escape($asset['otherserial'] ?: '—') . "</span><div class='text-muted'>Cấu hình/Thông số: " . nl2br(plugin_departmentassets_review_escape($asset['configuration'] ?? '')) . "</div> " . ($excluded ? "<span class='badge bg-secondary'>Loại trừ</span>" : "<span class='badge bg-success'>Đưa vào danh sách kiểm kê</span>") . "</div><div class='scope-asset-action'>";
+            echo "<div class='scope-tree-leaf scope-asset-leaf'><div class='scope-asset-description'><strong>" . plugin_departmentassets_review_escape($asset['name']) . "</strong> <span class='text-muted'>(#" . (int) $asset['id'] . ") · Serial: " . plugin_departmentassets_review_escape($asset['serial'] ?: '—') . " · Mã tài sản (ezBook): " . plugin_departmentassets_review_escape($asset['otherserial'] ?: '—') . "</span><div class='text-muted'>Cấu hình/Thông số: " . nl2br(plugin_departmentassets_review_escape(plugin_departmentassets_review_format_configuration($asset['configuration'] ?? ''))) . "</div> " . ($excluded ? "<span class='badge bg-secondary'>Loại trừ</span>" : "<span class='badge bg-success'>Đưa vào danh sách kiểm kê</span>") . "</div><div class='scope-asset-action'>";
             if ($sheetExcluded) echo "<span class='text-muted'>Sheet đã bị loại.</span>";
             elseif (isset($preview['excluded_assets'][$key])) {
                 echo "<div class='mb-1'>" . plugin_departmentassets_review_escape($preview['excluded_assets'][$key]['reason']) . "</div><form method='post' data-scope-ajax data-tree-target-key='" . plugin_departmentassets_review_escape($typeKey) . "'>"
