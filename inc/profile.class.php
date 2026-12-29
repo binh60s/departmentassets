@@ -73,8 +73,6 @@ class PluginDepartmentassetsProfile extends CommonGLPI
             }
         }
 
-        echo "<tr class='table-secondary'><th colspan='2'>D. BM08 – Báo cáo kiểm kê</th></tr>";
-        echo "<tr><td colspan='2'>Phần II BM08 hiện sử dụng quyền “Quản lý đợt kiểm kê” ở nhóm A. Các quyền riêng cho BM08 sẽ được tách khi hoàn thiện chức năng khóa/mở khóa và quản lý báo cáo.</td></tr>";
         echo "</tbody></table></div>";
         if ($canEdit) {
             echo "<div class='center'>";
