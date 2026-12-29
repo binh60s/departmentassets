@@ -82,6 +82,7 @@ class PluginDepartmentassetsInventory
             `name` varchar(255) NOT NULL,
             `code` varchar(64) NOT NULL,
             `entities_id` int unsigned NOT NULL DEFAULT 0,
+            `bm07_plans_id` int unsigned NOT NULL DEFAULT 0,
             `status` varchar(20) NOT NULL DEFAULT 'draft',
             `planned_start` date DEFAULT NULL,
             `planned_end` date DEFAULT NULL,
@@ -744,6 +745,18 @@ class PluginDepartmentassetsInventory
         ];
         foreach ($queries as $query) {
             if (!$DB->queryOrDie($query, 'Create departmentassets Draft scope exclusion schema')) {
+                return false;
+            }
+        }
+
+        // Add the optional BM07 reference to existing inventory records without
+        // changing their status or any existing snapshot data.
+        $inventoryTable = 'glpi_plugin_departmentassets_inventories';
+        if (!$DB->fieldExists($inventoryTable, 'bm07_plans_id')) {
+            if (!$DB->queryOrDie(
+                "ALTER TABLE `$inventoryTable` ADD `bm07_plans_id` int unsigned NOT NULL DEFAULT 0 AFTER `entities_id`",
+                'Add optional BM07 basis to inventory'
+            )) {
                 return false;
             }
         }
