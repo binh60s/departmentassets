@@ -7,13 +7,21 @@ global $DB, $CFG_GLPI;
 
 function plugin_departmentassets_inventory_escape($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 // Inventory list access, creation and management use separate plugin rights.
 $activeEntity = (int) ($_SESSION['glpiactive_entity'] ?? -1);
-if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)) {
+if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)
+    && !PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)) {
     Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
 }
 $canCreate = PluginDepartmentassetsPermission::canCreateInventory($activeEntity);
