@@ -128,7 +128,15 @@ class PluginDepartmentassetsAsset
 
         $fields = [];
 
-        if ($itemtype === 'Monitor' || $table === 'glpi_plugin_genericobject_ccdcbanghes') {
+        if ($itemtype === 'Monitor') {
+            $candidates = array_merge($candidates, [
+                'monitortypes_id',
+                'monitormodels_id',
+                'manufacturers_id',
+                'brand',
+                'comment',
+            ]);
+        } elseif ($table === 'glpi_plugin_genericobject_ccdcbanghes') {
             $candidates[] = 'comment';
         }
 
@@ -292,6 +300,84 @@ class PluginDepartmentassetsAsset
     }
 
     /**
+     * Build Monitor configuration:
+     * Device Type - Manufacturer - Model - Comment.
+     * Missing values are omitted; comment is always appended last.
+     */
+    private static function getMonitorConfigurations($rows)
+    {
+        global $DB;
+
+        $typeIds = [];
+        $modelIds = [];
+        $manufacturerIds = [];
+
+        foreach ($rows as $row) {
+            if ((int) ($row['monitortypes_id'] ?? 0) > 0) {
+                $typeIds[] = (int) $row['monitortypes_id'];
+            }
+            if ((int) ($row['monitormodels_id'] ?? 0) > 0) {
+                $modelIds[] = (int) $row['monitormodels_id'];
+            }
+            if ((int) ($row['manufacturers_id'] ?? 0) > 0) {
+                $manufacturerIds[] = (int) $row['manufacturers_id'];
+            }
+        }
+
+        $loadNames = static function ($table, $ids) use ($DB) {
+            $names = [];
+            $ids = array_values(array_unique($ids));
+            if (!$ids || !$DB->tableExists($table)) {
+                return $names;
+            }
+            foreach ($DB->request([
+                'SELECT' => ['id', 'name'],
+                'FROM' => $table,
+                'WHERE' => ['id' => $ids],
+            ]) as $entry) {
+                $names[(int) $entry['id']] = trim((string) ($entry['name'] ?? ''));
+            }
+            return $names;
+        };
+
+        $types = $loadNames('glpi_monitortypes', $typeIds);
+        $models = $loadNames('glpi_monitormodels', $modelIds);
+        $manufacturers = $loadNames('glpi_manufacturers', $manufacturerIds);
+
+        $configurations = [];
+        foreach ($rows as $row) {
+            $parts = [];
+
+            $typeName = $types[(int) ($row['monitortypes_id'] ?? 0)] ?? '';
+            if ($typeName !== '') {
+                $parts[] = $typeName;
+            }
+
+            $manufacturer = $manufacturers[(int) ($row['manufacturers_id'] ?? 0)] ?? '';
+            if ($manufacturer === '') {
+                $manufacturer = trim((string) ($row['brand'] ?? ''));
+            }
+            if ($manufacturer !== '') {
+                $parts[] = $manufacturer;
+            }
+
+            $model = $models[(int) ($row['monitormodels_id'] ?? 0)] ?? '';
+            if ($model !== '') {
+                $parts[] = $model;
+            }
+
+            $comment = trim((string) ($row['comment'] ?? ''));
+            if ($comment !== '') {
+                $parts[] = $comment;
+            }
+
+            $configurations[(int) $row['id']] = implode(' - ', $parts);
+        }
+
+        return $configurations;
+    }
+
+    /**
      * Đọc tài sản thuộc các Entity mà người dùng được phép truy cập.
      */
     private static function getRowsForItemtype($itemtype, &$deniedCount = null, &$deniedByEntity = null)
@@ -358,6 +444,9 @@ class PluginDepartmentassetsAsset
                 'peripheralmodels_id' => (int) ($row['peripheralmodels_id'] ?? 0),
                 'manufacturers_id' => (int) ($row['manufacturers_id'] ?? 0),
                 'brand' => $row['brand'] ?? '',
+                'monitortypes_id' => (int) ($row['monitortypes_id'] ?? 0),
+                'monitormodels_id' => (int) ($row['monitormodels_id'] ?? 0),
+                'comment' => $row['comment'] ?? '',
                 'configuration' => ($itemtype === 'Monitor' || $table === 'glpi_plugin_genericobject_ccdcbanghes')
                     ? (string) ($row['comment'] ?? '')
                     : '',
@@ -398,6 +487,14 @@ class PluginDepartmentassetsAsset
                 $peripheralRow['configuration'] = $peripheralConfigurations[(int) $peripheralRow['id']] ?? '';
             }
             unset($peripheralRow);
+        }
+
+        if ($itemtype === 'Monitor' && !empty($rows)) {
+            $monitorConfigurations = self::getMonitorConfigurations($rows);
+            foreach ($rows as &$monitorRow) {
+                $monitorRow['configuration'] = $monitorConfigurations[(int) $monitorRow['id']] ?? '';
+            }
+            unset($monitorRow);
         }
 
         // Resolve department from the assigned User's Entity, not the asset or Location.
