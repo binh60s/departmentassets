@@ -51,7 +51,7 @@ class PluginDepartmentassetsProfile extends CommonGLPI
         $groups = PluginDepartmentassetsPermission::getRightsGroups();
 
         echo "<div class='spaced'>";
-        echo "<div class='alert alert-info'>Quyền được cấu hình theo nhóm nghiệp vụ. Quản lý đợt bao gồm các thao tác quản trị; quyền Xác nhận Sheet + ý kiến phòng ban có thể cấp riêng cho người tham gia. Người tạo chỉ được sửa hoặc xóa ý kiến của chính mình khi đợt còn mở. Mọi thao tác vẫn phải nằm trong phạm vi Entity được GLPI cho phép.</div>";
+        echo "<div class='alert alert-info'>Quyền được cấu hình theo nhóm nghiệp vụ. Quản lý đợt bao gồm tạo đợt, rà soát phạm vi, tạo Snapshot, xóa đợt/Snapshot, mở khóa Sheet, trình duyệt BM08, biên tập Part II và chốt đợt; không bao gồm phê duyệt hoặc từ chối BM08. Xác nhận Sheet kiểm kê + Tạo ý kiến phòng ban là một quyền kết hợp; người tạo chỉ được sửa hoặc xóa ý kiến của chính mình khi đợt còn mở. Mọi thao tác vẫn phải nằm trong phạm vi Entity được GLPI cho phép. Các quyền BM07 được giữ độc lập.</div>";
         echo "<form method='post' action='"
             . htmlspecialchars($CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/profile.php', ENT_QUOTES, 'UTF-8')
             . "'>";
