@@ -354,6 +354,10 @@ class PluginDepartmentassetsAsset
                 'table'    => $table,
                 'id'       => (int) $row['id'],
                 'name'     => $row['name'] ?? '',
+                'peripheraltypes_id' => (int) ($row['peripheraltypes_id'] ?? 0),
+                'peripheralmodels_id' => (int) ($row['peripheralmodels_id'] ?? 0),
+                'manufacturers_id' => (int) ($row['manufacturers_id'] ?? 0),
+                'brand' => $row['brand'] ?? '',
                 'configuration' => ($itemtype === 'Monitor' || $table === 'glpi_plugin_genericobject_ccdcbanghes')
                     ? (string) ($row['comment'] ?? '')
                     : '',
