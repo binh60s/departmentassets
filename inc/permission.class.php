@@ -41,7 +41,7 @@ class PluginDepartmentassetsPermission
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
                 self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
-                self::RIGHT_CONFIRM => 'Xác nhận Sheet (bao gồm lưu tạm và xác nhận khóa Sheet)',
+                self::RIGHT_CONFIRM => 'Xác nhận Sheet + ý kiến phòng ban (lưu tạm, xác nhận Sheet và quản lý ý kiến do chính mình tạo)',
                 // Ý kiến phòng ban dùng chung quyền xác nhận Sheet; quyền sở hữu được kiểm tra riêng.
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
