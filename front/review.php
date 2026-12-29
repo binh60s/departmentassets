@@ -158,7 +158,7 @@ $canSnapshot = (int) $preview['unresolved_denied_count'] === 0
 
 Html::header('Rà soát phạm vi kiểm kê', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
 echo "<div class='container-fluid'>";
-echo "<div class='d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3'><div><h2>Rà soát phạm vi kiểm kê</h2><div class='text-muted'>" . plugin_departmentassets_review_escape($preview['inventory']['code'] . ' · ' . $preview['inventory']['name']) . "</div></div><a class='btn btn-secondary' href='inventory.php?id=" . $inventoryId . "'>Chi tiết đợt</a></div>";
+echo "<div class='d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3'><div><h2>Rà soát phạm vi kiểm kê</h2><div class='text-muted'>" . plugin_departmentassets_review_escape($preview['inventory']['code'] . ' · ' . $preview['inventory']['name']) . "</div></div><div class='d-flex gap-2'><a class='btn btn-success' href='draft_export.php?id=" . $inventoryId . "'>Xuất danh sách dự kiến</a><a class='btn btn-secondary' href='inventory.php?id=" . $inventoryId . "'>Chi tiết đợt</a></div></div>";
 if ($message !== '') echo "<div class='alert alert-" . plugin_departmentassets_review_escape($messageType) . "'>" . plugin_departmentassets_review_escape($message) . "</div>";
 echo "<div id='scope-review-feedback' class='mb-2' role='status' aria-live='polite'></div>";
 echo "<div id='scope-review-content'>";
