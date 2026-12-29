@@ -11,10 +11,10 @@ class PluginDepartmentassetsPermission
     const RIGHT_NAME = 'plugin_departmentassets_inventory';
 
     const RIGHT_VIEW    = READ;
-    const RIGHT_CREATE  = CREATE;
+    const RIGHT_CREATE  = CREATE; // Legacy bit; creation is now part of RIGHT_MANAGE.
     const RIGHT_MANAGE  = UPDATE;
     const RIGHT_DELETE  = DELETE;
-    const RIGHT_CONFIRM = 128;
+    const RIGHT_CONFIRM = 128; // Legacy bit; saving and confirming a Sheet use RIGHT_MANAGE.
     const RIGHT_UNLOCK  = 256;
     const RIGHT_NOTE_CREATE = 512;
 
@@ -38,12 +38,10 @@ class PluginDepartmentassetsPermission
         return [
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
-                self::RIGHT_CREATE => 'Tạo đợt kiểm kê',
-                self::RIGHT_MANAGE => 'Quản lý đợt: rà soát phạm vi, tạo Snapshot và chốt đợt',
+                self::RIGHT_MANAGE => 'Quản lý đợt: tạo đợt, rà soát phạm vi, tạo Snapshot, lưu tạm và xác nhận/khóa Sheet, biên tập BM-08 Part II, chốt khóa đợt',
                 self::RIGHT_DELETE => 'Xóa đợt kiểm kê và Snapshot',
-                self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê',
                 self::RIGHT_UNLOCK => 'Mở khóa Sheet đã xác nhận',
-                self::RIGHT_NOTE_CREATE => 'Tạo ý kiến phòng ban sau kiểm kê',
+                self::RIGHT_NOTE_CREATE => 'Tạo, sửa, xóa ý kiến phòng ban (chỉ ý kiến do mình tạo)',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
                 self::BM07_VIEW => 'Xem kế hoạch BM07',
@@ -84,13 +82,13 @@ class PluginDepartmentassetsPermission
 
     public static function canViewInventory($entitiesId)
     {
-        return self::hasRight(self::RIGHT_VIEW)
+        return (self::hasRight(self::RIGHT_VIEW) || self::hasRight(self::RIGHT_MANAGE))
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
     public static function canCreateInventory($entitiesId)
     {
-        return self::hasRight(self::RIGHT_CREATE)
+        return self::hasRight(self::RIGHT_MANAGE)
             && (int) $entitiesId >= 0
             && Session::haveAccessToEntity((int) $entitiesId);
     }
@@ -103,37 +101,47 @@ class PluginDepartmentassetsPermission
 
     public static function canDeleteInventory($entitiesId)
     {
-        return self::hasRight(self::RIGHT_DELETE)
+        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_DELETE))
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
+    /**
+     * Saving a draft and confirming/locking a Sheet are both covered by
+     * inventory management. Entity access remains mandatory.
+     */
     public static function canConfirmSheet($entitiesId)
     {
-        return self::hasRight(self::RIGHT_CONFIRM)
+        return self::hasRight(self::RIGHT_MANAGE)
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
     public static function canUnlockSheet($entitiesId)
     {
-        return self::hasRight(self::RIGHT_UNLOCK)
+        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_UNLOCK))
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
     public static function canCreatePostInventoryNote($entitiesId, $hasAccessibleSheet = false)
     {
-        return self::hasRight(self::RIGHT_NOTE_CREATE)
+        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_CREATE))
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
     }
 
-    public static function canEditOwnPostInventoryNote($ownerId, $entitiesId, $hasAccessibleSheet = false)
-    {
+    public static function canEditOwnPostInventoryNote(
+        $ownerId,
+        $entitiesId,
+        $hasAccessibleSheet = false,
+        $inventoryStatus = 'open'
+    ) {
         return (int) $ownerId === (int) Session::getLoginUserID()
+            && (string) $inventoryStatus === 'open'
+            && (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_CREATE))
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
     }
 
     /**
-     * BM-08 Part II is managed by users with the plugin's inventory-management
-     * right (the existing Head-Manager profile), subject to inventory Entity access.
+     * BM-08 Part II is part of inventory management and is editable only
+     * while the inventory remains open, subject to GLPI Entity access.
      */
     public static function canManageBm08PartTwo($inventoryEntitiesId, $hasAccessibleSheet = false)
     {
