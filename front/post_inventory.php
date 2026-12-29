@@ -436,7 +436,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
-            if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
+            if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canManageOwnPostInventoryNote(
                 ((int) ($note['created_by'] ?? 0) > 0
                     ? (int) $note['created_by']
                     : (int) ($note['updated_by'] ?? 0)),
@@ -554,7 +554,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'WHERE' => ['id' => $noteId, 'inventories_id' => $inventoryId],
                 'LIMIT' => 1,
             ])->current();
-            if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
+            if (!$note || $note['record_type'] !== 'department_opinion' || !PluginDepartmentassetsPermission::canManageOwnPostInventoryNote(
                 ((int) ($note['created_by'] ?? 0) > 0
                     ? (int) $note['created_by']
                     : (int) ($note['updated_by'] ?? 0)),
@@ -703,7 +703,7 @@ if (!$notes) {
         if ($noteOwnerId <= 0) {
             $noteOwnerId = (int) ($note['updated_by'] ?? 0);
         }
-        $canEdit = PluginDepartmentassetsPermission::canEditOwnPostInventoryNote(
+        $canEdit = PluginDepartmentassetsPermission::canManageOwnPostInventoryNote(
             $noteOwnerId,
             (int) $inventory['entities_id'],
             !empty($accessibleSheets),
