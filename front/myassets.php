@@ -36,6 +36,11 @@ function plugin_departmentassets_escape($value)
     );
 }
 
+function plugin_departmentassets_format_configuration($value)
+{
+    return preg_replace('/\\s*;\\s*/u', ";\\n", (string) $value);
+}
+
 function plugin_departmentassets_dropdown($table, $id)
 {
     if (!$id) {
@@ -508,7 +513,11 @@ if (empty($assets)) {
                     $escapedValue = "<a href='" . htmlspecialchars($assetUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>" . $escapedValue . "</a>";
                 }
             }
-            echo "<td>" . ($column === 'configuration' ? nl2br($escapedValue) : $escapedValue) . "</td>";
+            echo "<td" . ($column === 'configuration' ? " style='white-space:normal;overflow-wrap:anywhere;word-break:break-word;'" : "") . ">"
+                . ($column === 'configuration'
+                    ? nl2br(plugin_departmentassets_escape(plugin_departmentassets_format_configuration($value)))
+                    : $escapedValue)
+                . "</td>";
         }
 
         echo "</tr>";
