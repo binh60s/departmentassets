@@ -163,7 +163,7 @@ if ($message !== '') echo "<div class='alert alert-" . plugin_departmentassets_r
 echo "<div id='scope-review-feedback' class='mb-2' role='status' aria-live='polite'></div>";
 echo "<div id='scope-review-content'>";
 echo "<div class='row g-3 mb-3'>";
-foreach ([['Tài sản đọc được', $totalAssets], ['Đưa vào Snapshot', $totalIncluded], ['Loại trừ', $totalExcluded], ['Không đọc được', $totalDenied]] as $metric) {
+foreach ([['Tài sản đọc được', $totalAssets], ['Đưa vào danh sách kiểm kê', $totalIncluded], ['Loại trừ', $totalExcluded], ['Không đọc được', $totalDenied]] as $metric) {
     echo "<div class='col-md-3'><div class='card'><div class='card-body'><div class='text-muted'>" . plugin_departmentassets_review_escape($metric[0]) . "</div><div class='fs-4 fw-semibold'>" . (int) $metric[1] . "</div></div></div></div>";
 }
 echo "</div>";
@@ -279,7 +279,7 @@ foreach ($preview['entities'] as $entityId => $entity) {
         foreach ($typeAssets as $asset) {
             $key = $asset['itemtype'] . ':' . (int) $asset['id'];
             $excluded = $asset['is_excluded'] || $sheetExcluded;
-            echo "<div class='scope-tree-leaf scope-asset-leaf'><div class='scope-asset-description'><strong>" . plugin_departmentassets_review_escape($asset['name']) . "</strong> <span class='text-muted'>(#" . (int) $asset['id'] . ") · Serial: " . plugin_departmentassets_review_escape($asset['serial'] ?: '—') . " · Mã tài sản (ezBook): " . plugin_departmentassets_review_escape($asset['otherserial'] ?: '—') . "</span><div class='text-muted'>Cấu hình/Thông số: " . nl2br(plugin_departmentassets_review_escape($asset['configuration'] ?? '')) . "</div> " . ($excluded ? "<span class='badge bg-secondary'>Loại trừ</span>" : "<span class='badge bg-success'>Đưa vào Snapshot</span>") . "</div><div class='scope-asset-action'>";
+            echo "<div class='scope-tree-leaf scope-asset-leaf'><div class='scope-asset-description'><strong>" . plugin_departmentassets_review_escape($asset['name']) . "</strong> <span class='text-muted'>(#" . (int) $asset['id'] . ") · Serial: " . plugin_departmentassets_review_escape($asset['serial'] ?: '—') . " · Mã tài sản (ezBook): " . plugin_departmentassets_review_escape($asset['otherserial'] ?: '—') . "</span><div class='text-muted'>Cấu hình/Thông số: " . nl2br(plugin_departmentassets_review_escape($asset['configuration'] ?? '')) . "</div> " . ($excluded ? "<span class='badge bg-secondary'>Loại trừ</span>" : "<span class='badge bg-success'>Đưa vào danh sách kiểm kê</span>") . "</div><div class='scope-asset-action'>";
             if ($sheetExcluded) echo "<span class='text-muted'>Sheet đã bị loại.</span>";
             elseif (isset($preview['excluded_assets'][$key])) {
                 echo "<div class='mb-1'>" . plugin_departmentassets_review_escape($preview['excluded_assets'][$key]['reason']) . "</div><form method='post' data-scope-ajax data-tree-target-key='" . plugin_departmentassets_review_escape($typeKey) . "'>"
@@ -315,7 +315,7 @@ foreach ($preview['entities'] as $entityId => $entity) {
 }
 echo "</tbody></table></div></div>";
 
-echo "<div class='card'><div class='card-body d-flex align-items-center justify-content-between flex-wrap gap-3'><div><strong>Xác nhận phạm vi và tạo Snapshot</strong><div class='text-muted'>Snapshot sẽ khóa danh sách tài sản và tạo Sheet theo Entity gốc. Sau khi tạo, không thể thêm, xóa hoặc chuyển tài sản trong Snapshot.</div></div>";
+echo "<div class='card'><div class='card-body d-flex align-items-center justify-content-between flex-wrap gap-3'><div><strong>Xác nhận phạm vi và tạo Snapshot</strong><div class='text-muted'>Snapshot sẽ khóa danh sách tài sản và tạo Sheet theo Entity gốc. Sau khi tạo, không thể thêm, xóa hoặc chuyển tài sản trong Snapshot.</div><div class='text-muted'>(Snapshot: Danh sách tài sản theo sổ sách cần kiểm kê<br>Entity: Phạm vi theo phòng ban)</div></div>";
 if ($canSnapshot) {
     echo "<form method='post' onsubmit=\"return confirm('Tôi đã rà soát số lượng, Entity, tài sản loại trừ và các quan hệ liên kết. Tạo Snapshot bất biến theo phạm vi hiện tại?');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('inventory_id', ['value' => $inventoryId]) . Html::hidden('scope_hash', ['value' => $preview['scope_hash']]) . "<button class='btn btn-primary' name='create_snapshot' value='1'>XÁC NHẬN PHẠM VI & TẠO SNAPSHOT</button></form>";
 } else {
