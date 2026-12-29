@@ -15,7 +15,7 @@ class PluginDepartmentassetsPermission
     const RIGHT_CREATE  = CREATE; // Legacy bit; creation is now part of RIGHT_MANAGE.
     const RIGHT_MANAGE  = UPDATE;
     const RIGHT_DELETE  = DELETE; // Legacy bit; deletion is now part of RIGHT_MANAGE.
-    const RIGHT_CONFIRM = 128; // Legacy bit; saving and confirming a Sheet use RIGHT_MANAGE.
+    const RIGHT_CONFIRM = 128; // Sheet save/confirmation right; RIGHT_MANAGE also includes it.
     const RIGHT_UNLOCK  = 256; // Legacy bit; unlocking a Sheet is part of RIGHT_MANAGE.
     const RIGHT_NOTE_MANAGE = 512;
     const RIGHT_NOTE_CREATE = self::RIGHT_NOTE_MANAGE; // Legacy alias.
@@ -41,6 +41,7 @@ class PluginDepartmentassetsPermission
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
                 self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
+                self::RIGHT_CONFIRM => 'Xác nhận Sheet (bao gồm lưu tạm và xác nhận khóa Sheet)',
                 self::RIGHT_NOTE_MANAGE => 'Tạo, sửa, xóa ý kiến phòng ban do chính mình tạo (chỉ khi đợt chưa khóa)',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
@@ -111,7 +112,7 @@ class PluginDepartmentassetsPermission
      */
     public static function canConfirmSheet($entitiesId)
     {
-        return self::hasRight(self::RIGHT_MANAGE)
+        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_CONFIRM))
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
