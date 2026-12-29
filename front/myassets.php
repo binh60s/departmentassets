@@ -14,14 +14,23 @@ require_once(__DIR__ . '/../inc/spreadsheetml.class.php');
 
 global $DB;
 
+function plugin_departmentassets_decode_entities($value)
+{
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
+    return $value;
+}
+
 function plugin_departmentassets_escape($value)
 {
     return htmlspecialchars(
-        html_entity_decode(
-            (string) $value,
-            ENT_QUOTES | ENT_HTML5,
-            'UTF-8'
-        ),
+        plugin_departmentassets_decode_entities($value),
         ENT_QUOTES | ENT_SUBSTITUTE,
         'UTF-8'
     );
@@ -47,7 +56,7 @@ function plugin_departmentassets_username($id)
 
 function plugin_departmentassets_entity_label($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = plugin_departmentassets_decode_entities($value);
     $parts = preg_split('/\\s*>\\s*/u', $value);
     $label = trim((string) end($parts));
     return $label !== '' ? $label : '—';
