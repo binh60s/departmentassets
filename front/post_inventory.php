@@ -25,6 +25,11 @@ function plugin_departmentassets_post_escape($value)
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function plugin_departmentassets_post_format_configuration($value)
+{
+    return preg_replace('/\\s*;\\s*/u', ";\n", (string) $value);
+}
+
 function plugin_departmentassets_post_user($userId)
 {
     return (int) $userId > 0 ? getUserName((int) $userId) : '—';
@@ -845,7 +850,9 @@ echo plugin_departmentassets_post_asset_table_rows($assets, $snapshotRelations, 
         ? "<a href='" . htmlspecialchars($assetUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>" . $assetName . "</a>"
         : $assetName;
     $html .= "<td><strong>" . $assetNameHtml . "</strong></td>";
-    $html .= "<td>" . nl2br(plugin_departmentassets_post_escape($asset['configuration'] ?: '—')) . "</td>";
+    $html .= "<td style='white-space:normal;overflow-wrap:anywhere;word-break:break-word;'>"
+        . nl2br(plugin_departmentassets_post_escape(plugin_departmentassets_post_format_configuration($asset['configuration'] ?: '—')))
+        . "</td>";
     $html .= "<td>" . plugin_departmentassets_post_escape($asset['snapshot_serial'] ?: '—') . "</td>";
     $html .= "<td>" . plugin_departmentassets_post_escape($asset['snapshot_otherserial'] ?: '—') . "</td>";
     $html .= "<td>" . ((int) $asset['is_present'] === 1 ? 'Có' : '<span class="text-danger">Không</span>') . "</td>";
