@@ -13,9 +13,9 @@ class PluginDepartmentassetsPermission
     const RIGHT_VIEW    = READ;
     const RIGHT_CREATE  = CREATE; // Legacy bit; creation is now part of RIGHT_MANAGE.
     const RIGHT_MANAGE  = UPDATE;
-    const RIGHT_DELETE  = DELETE;
+    const RIGHT_DELETE  = DELETE; // Legacy bit; deletion is now part of RIGHT_MANAGE.
     const RIGHT_CONFIRM = 128; // Legacy bit; saving and confirming a Sheet use RIGHT_MANAGE.
-    const RIGHT_UNLOCK  = 256;
+    const RIGHT_UNLOCK  = 256; // Legacy bit; unlocking a Sheet is part of RIGHT_MANAGE.
     const RIGHT_NOTE_CREATE = 512;
 
     const BM07_VIEW   = 1024;
@@ -38,9 +38,7 @@ class PluginDepartmentassetsPermission
         return [
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
-                self::RIGHT_MANAGE => 'Quản lý đợt: tạo đợt, rà soát phạm vi, tạo Snapshot, lưu tạm và xác nhận/khóa Sheet, biên tập BM-08 Part II, chốt khóa đợt',
-                self::RIGHT_DELETE => 'Xóa đợt kiểm kê và Snapshot',
-                self::RIGHT_UNLOCK => 'Mở khóa Sheet đã xác nhận',
+                self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
                 self::RIGHT_NOTE_CREATE => 'Tạo, sửa, xóa ý kiến phòng ban (chỉ ý kiến do mình tạo)',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
@@ -101,7 +99,7 @@ class PluginDepartmentassetsPermission
 
     public static function canDeleteInventory($entitiesId)
     {
-        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_DELETE))
+        return self::hasRight(self::RIGHT_MANAGE)
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
@@ -117,7 +115,7 @@ class PluginDepartmentassetsPermission
 
     public static function canUnlockSheet($entitiesId)
     {
-        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_UNLOCK))
+        return self::hasRight(self::RIGHT_MANAGE)
             && Session::haveAccessToEntity((int) $entitiesId);
     }
 
