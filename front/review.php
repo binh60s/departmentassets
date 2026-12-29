@@ -15,11 +15,14 @@ function plugin_departmentassets_review_escape($value)
 
 function plugin_departmentassets_review_entity_leaf($entityId)
 {
-    $name = html_entity_decode(
-        (string) Dropdown::getDropdownName('glpi_entities', (int) $entityId),
-        ENT_QUOTES | ENT_HTML5,
-        'UTF-8'
-    );
+    $name = (string) Dropdown::getDropdownName('glpi_entities', (int) $entityId);
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $name) {
+            break;
+        }
+        $name = $decoded;
+    }
     $parts = explode('>', $name);
     return trim((string) end($parts));
 }
