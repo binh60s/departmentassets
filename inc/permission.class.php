@@ -39,7 +39,7 @@ class PluginDepartmentassetsPermission
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
                 self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
-                self::RIGHT_NOTE_CREATE => 'Tạo, sửa, xóa ý kiến phòng ban (chỉ ý kiến do mình tạo)',
+                self::RIGHT_NOTE_CREATE => 'Tạo, sửa, xóa ý kiến phòng ban do chính mình tạo (chỉ khi đợt chưa khóa)',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
                 self::BM07_VIEW => 'Xem kế hoạch BM07',
