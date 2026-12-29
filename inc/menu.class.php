@@ -42,7 +42,8 @@ class PluginDepartmentassetsMenu extends CommonGLPI
 
         require_once __DIR__ . '/permission.class.php';
         require_once __DIR__ . '/isofilepattern.class.php';
-        if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)) {
+        if (PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)
+            || PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)) {
             $menu['departmentassets_inventory'] = [
                 'title' => 'Quản lý kiểm kê',
                 'page'  => $inventoryUrl,
