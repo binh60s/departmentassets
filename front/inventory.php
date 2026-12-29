@@ -29,7 +29,7 @@ function plugin_departmentassets_user_label($userId)
 $inventoryId = (int) ($_GET['id'] ?? $_POST['inventory_id'] ?? 0);
 $inventory = $inventoryId > 0 ? $DB->request([
     'SELECT' => ['id', 'name', 'code', 'entities_id', 'status', 'planned_start', 'planned_end',
-        'snapshot_at', 'locked_at', 'closed_by', 'closed_at', 'date_creation'],
+        'snapshot_at', 'locked_at', 'closed_by', 'closed_at', 'date_creation', 'bm07_plans_id'],
     'FROM' => 'glpi_plugin_departmentassets_inventories',
     'WHERE' => ['id' => $inventoryId],
     'LIMIT' => 1,
@@ -67,6 +67,17 @@ $message = '';
 $messageType = 'info';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['save_bm07_link'])) {
+        if (!$canManage || !in_array($inventory['status'], ['draft', 'open'], true)) Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
+        $planId = (int) ($_POST['bm07_plans_id'] ?? 0);
+        $plan = $planId > 0 ? $DB->request(['SELECT' => ['id','code','status','entities_id'], 'FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['id' => $planId, 'status' => 'approved'], 'LIMIT' => 1])->current() : null;
+        if ($planId > 0 && (!$plan || !Session::haveAccessToEntity((int) $plan['entities_id']))) { $message = 'Chỉ được chọn BM07 đã được phê duyệt và thuộc phạm vi truy cập.'; $messageType = 'warning'; }
+        else {
+            $saved = $DB->update('glpi_plugin_departmentassets_inventories', ['bm07_plans_id' => $planId, 'date_mod' => date('Y-m-d H:i:s')], ['id' => $inventoryId, 'status' => $inventory['status']]);
+            if ($saved) { PluginDepartmentassetsInventory::log($inventoryId, 'bm07_link_updated', $plan ? ('Cập nhật căn cứ BM07: ' . $plan['code']) : 'Để trống căn cứ BM07.'); Html::redirect($CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/inventory.php?id=' . $inventoryId . '&bm07_saved=1'); }
+            $message = 'Không lưu được căn cứ BM07.'; $messageType = 'danger';
+        }
+    }
     if (isset($_POST['delete_inventory'])) {
         if (!$canDelete) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
@@ -303,6 +314,7 @@ echo "<div class='container-fluid'>";
 echo "<div class='d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3'>";
 echo "<div><h2>Chi tiết đợt kiểm kê</h2><div class='text-muted'>" . plugin_departmentassets_detail_escape($inventory['code']) . "</div></div>";
 echo "<div class='d-flex gap-2'>";
+if ($inventory['status'] === 'draft' && $canManage) echo "<a class='btn btn-success' href='" . plugin_departmentassets_detail_escape($baseUrl . 'draft_export.php?id=' . $inventoryId) . "'>Xuất danh sách dự kiến</a>";
 if (!empty($inventory['snapshot_at']) && in_array($inventory['status'], ['open', 'closed'], true)) {
     echo "<a class='btn btn-outline-success' href='" . plugin_departmentassets_detail_escape($baseUrl . 'post_inventory.php?id=' . $inventoryId) . "'>Ghi chú - Xử lý khác (BM-09)</a>";
 }
@@ -332,7 +344,22 @@ if ($inventory['status'] === 'closed') {
     echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Thời điểm chốt</div><strong>" . plugin_departmentassets_detail_escape($inventory['closed_at'] ?: '—') . "</strong></div>";
 }
 echo "</div></div></div>";
-
+$selectedBm07 = (int) ($inventory['bm07_plans_id'] ?? 0);
+$approvedBm07 = [];
+foreach ($DB->request(['SELECT' => ['id','code','title','entities_id'], 'FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['status' => 'approved'], 'ORDER' => 'approved_at DESC, code ASC']) as $p) if (Session::haveAccessToEntity((int) $p['entities_id'])) $approvedBm07[] = $p;
+$bm07Row = $selectedBm07 ? $DB->request(['SELECT' => ['id','code','title'], 'FROM' => 'glpi_plugin_departmentassets_bm07_plans', 'WHERE' => ['id' => $selectedBm07], 'LIMIT' => 1])->current() : null;
+$bm07Editable = $canManage && in_array($inventory['status'], ['draft','open'], true);
+echo "<div class='card mb-3'><div class='card-body'><h4 class='mb-3'>BM07 – Căn cứ kiểm kê</h4>";
+if ($bm07Editable) {
+ echo "<form method='post' class='d-flex flex-wrap align-items-end gap-2'>";
+ echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('inventory_id', ['value' => $inventoryId]);
+ echo "<div style='flex:1 1 420px;'><label class='form-label' for='bm07_plans_id'>Chọn BM07 đã được duyệt</label><select class='form-select' id='bm07_plans_id' name='bm07_plans_id'><option value='0'>Chưa có BM07</option>";
+ foreach ($approvedBm07 as $p) echo "<option value='" . (int) $p['id'] . "'" . ($selectedBm07 === (int) $p['id'] ? ' selected' : '') . '>' . plugin_departmentassets_detail_escape($p['code'] . ' – ' . $p['title']) . '</option>';
+ echo "</select></div><button class='btn btn-primary' name='save_bm07_link' value='1'>Lưu căn cứ</button></form><div class='text-muted mt-2'>Không bắt buộc. Có thể cập nhật đến khi chốt đợt.</div>";
+} else {
+ echo '<strong>' . plugin_departmentassets_detail_escape($bm07Row ? ($bm07Row['code'] . ' – ' . $bm07Row['title']) : 'Chưa có BM07') . '</strong><div class="text-muted mt-2">Đợt đã chốt; căn cứ được giữ nguyên.</div>';
+}
+echo "</div></div>";
 echo "<div style='display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;'>";
 foreach ([['Tổng tài sản', $totalAssets], ['Có', $totalPresent], ['Không', $totalAbsent]] as $metric) {
     echo "<div class='card h-100' style='flex:1 1 220px;min-width:220px;'><div class='card-body'><div class='text-muted'>" . plugin_departmentassets_detail_escape($metric[0]) . "</div><div class='fs-4 fw-semibold'>" . (int) $metric[1] . "</div></div></div>";
