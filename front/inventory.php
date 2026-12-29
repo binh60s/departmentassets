@@ -324,7 +324,7 @@ if ($inventory['status'] === 'draft' && $canManage
 }
 echo "<a class='btn btn-outline-primary' href='" . plugin_departmentassets_detail_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='inventories.php'>Quay lại danh sách đợt</a></div></div>";
 if ($canDelete && PluginDepartmentassetsInventory::canDeleteInventory($inventoryId)) {
-    echo "<div class='alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2'><span><strong>Xóa đợt kiểm kê:</strong> chỉ khả dụng khi chưa hoàn thành và chưa chốt. Thao tác sẽ xóa Snapshot và dữ liệu kiểm kê của plugin, không xóa tài sản GLPI.</span><form method='post' onsubmit=\"return confirm('Xóa toàn bộ đợt và dữ liệu Snapshot liên quan? Không thể hoàn tác. Tài sản gốc GLPI sẽ được giữ nguyên.');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('inventory_id', ['value' => $inventoryId]) . "<button class='btn btn-danger' name='delete_inventory' value='1'>XÓA ĐỢT & SNAPSHOT</button></form></div>";
+    echo "<div class='alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2'><span><strong>Xóa đợt kiểm kê:</strong> chỉ khả dụng khi chưa hoàn thành và chưa chốt. Thao tác sẽ xóa Snapshot và dữ liệu kiểm kê của plugin, không xóa tài sản GLPI.<br>(Snapshot: Danh sách tài sản theo sổ sách)</span><form method='post' onsubmit=\"return confirm('Xóa toàn bộ đợt và dữ liệu Snapshot liên quan? Không thể hoàn tác. Tài sản gốc GLPI sẽ được giữ nguyên.');\">" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('inventory_id', ['value' => $inventoryId]) . "<button class='btn btn-danger' name='delete_inventory' value='1'>Xóa đợt và snapshot</button></form></div>";
 }
 
 if ($message !== '') {
@@ -338,7 +338,7 @@ echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Entit
 echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Trạng thái</div><strong>" . plugin_departmentassets_detail_escape($statusLabels[$inventory['status']] ?? $inventory['status']) . "</strong></div>";
 echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Sheet đã xác nhận</div><strong>" . $confirmedSheets . " / " . $totalSheets . "</strong></div>";
 echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Tổng tài sản</div><strong>" . $totalAssets . "</strong></div>";
-echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Snapshot</div><strong>" . plugin_departmentassets_detail_escape($inventory['snapshot_at'] ?: '—') . "</strong></div>";
+echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Thời điểm lập danh sách</div><strong>" . plugin_departmentassets_detail_escape($inventory['snapshot_at'] ?: '—') . "</strong></div>";
 if ($inventory['status'] === 'closed') {
     echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Người chốt đợt</div><strong>" . plugin_departmentassets_detail_escape($closedByName) . "</strong></div>";
     echo "<div style='flex:1 1 220px;min-width:220px;'><div class='text-muted'>Thời điểm chốt</div><strong>" . plugin_departmentassets_detail_escape($inventory['closed_at'] ?: '—') . "</strong></div>";
