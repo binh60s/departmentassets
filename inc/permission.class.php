@@ -42,7 +42,7 @@ class PluginDepartmentassetsPermission
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
                 self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
                 self::RIGHT_CONFIRM => 'Xác nhận Sheet (bao gồm lưu tạm và xác nhận khóa Sheet)',
-                self::RIGHT_NOTE_MANAGE => 'Tạo, sửa, xóa ý kiến phòng ban do chính mình tạo (chỉ khi đợt chưa khóa)',
+                // Ý kiến phòng ban dùng chung quyền xác nhận Sheet; quyền sở hữu được kiểm tra riêng.
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
                 self::BM07_VIEW => 'Xem kế hoạch BM07',
@@ -124,20 +124,45 @@ class PluginDepartmentassetsPermission
 
     public static function canCreatePostInventoryNote($entitiesId, $hasAccessibleSheet = false)
     {
-        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_MANAGE))
+        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_CONFIRM))
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
     }
 
+    /**
+     * A department participant may manage only their own opinion while the
+     * round is open. Entity scope is satisfied by direct access to the round
+     * Entity or GLPI access to at least one Sheet Entity in that round.
+     */
+    public static function canManageOwnPostInventoryNote(
+        $ownerId,
+        $inventoryEntitiesId,
+        $hasAccessibleSheet = false,
+        $inventoryStatus = 'open'
+    ) {
+        return (int) $ownerId === (int) Session::getLoginUserID()
+            && (string) $inventoryStatus === 'open'
+            && (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_CONFIRM))
+            && (
+                Session::haveAccessToEntity((int) $inventoryEntitiesId)
+                || (bool) $hasAccessibleSheet
+            );
+    }
+
+    /**
+     * Backward-compatible alias for existing integrations.
+     */
     public static function canEditOwnPostInventoryNote(
         $ownerId,
         $entitiesId,
         $hasAccessibleSheet = false,
         $inventoryStatus = 'open'
     ) {
-        return (int) $ownerId === (int) Session::getLoginUserID()
-            && (string) $inventoryStatus === 'open'
-            && (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_MANAGE))
-            && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
+        return self::canManageOwnPostInventoryNote(
+            $ownerId,
+            $entitiesId,
+            $hasAccessibleSheet,
+            $inventoryStatus
+        );
     }
 
     /**
