@@ -5,6 +5,19 @@ require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 require_once __DIR__ . '/../inc/spreadsheetml.class.php';
 
+function plugin_departmentassets_draft_decode_entities($value)
+{
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
+    return $value;
+}
+
 $inventoryId = (int) ($_GET['id'] ?? 0);
 $preview = $inventoryId > 0 ? PluginDepartmentassetsInventory::getDraftPreview($inventoryId) : false;
 if (!$preview || !PluginDepartmentassetsPermission::canManageInventory((int) $preview['inventory']['entities_id'])) {
@@ -26,7 +39,7 @@ $summaryRows = [
 foreach ($preview['entities'] as $entityId => $entity) {
     $entityName = Dropdown::getDropdownName('glpi_entities', (int) $entityId);
     $summaryRows[] = ['style' => 'body', 'cells' => [
-        html_entity_decode((string) $entityName, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        plugin_departmentassets_draft_decode_entities($entityName),
         ['value' => (int) $entity['assets'], 'type' => 'Number'],
         ['value' => (int) $entity['included'], 'type' => 'Number'],
         ['value' => (int) $entity['excluded'], 'type' => 'Number'],
@@ -43,10 +56,10 @@ $assetRows = [
 $index = 0;
 foreach ($preview['entities'] as $entityId => $entity) {
     $entityName = Dropdown::getDropdownName('glpi_entities', (int) $entityId);
-    $entityLabel = trim((string) preg_replace('/^.*>\s*/u', '', html_entity_decode((string) $entityName, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    $entityLabel = trim((string) preg_replace('/^.*>\s*/u', '', plugin_departmentassets_draft_decode_entities($entityName)));
     foreach ($entity['items'] as $asset) {
         $index++;
-        $location = !empty($asset['locations_id']) ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '';
+        $location = !empty($asset['locations_id']) ? plugin_departmentassets_draft_decode_entities(Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id'])) : '';
         $user = !empty($asset['users_id']) ? getUserName((int) $asset['users_id']) : '';
         $assetRows[] = [
             'style' => ($index % 2 ? 'body' : 'alt'),
