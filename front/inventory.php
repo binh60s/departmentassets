@@ -178,12 +178,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$canCloseInventory) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
-        if (empty($_POST['bm08_part2_completed'])) {
-            $message = 'Vui lòng xác nhận Part II – BM-08 đã hoàn tất trước khi chốt đợt.';
-            $messageType = 'warning';
-        } else {
-            $transactionStarted = false;
+        $transactionStarted = false;
         try {
+            if (empty($_POST['bm08_part2_completed'])) {
+                throw new RuntimeException('Vui lòng xác nhận Part II – BM-08 đã hoàn tất trước khi chốt đợt.');
+            }
+
             $DB->beginTransaction();
             $transactionStarted = true;
             $current = $DB->request([
@@ -208,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (!$current || $current['status'] !== 'open' || $sheetCount === 0 || $unconfirmedCount > 0) {
                 throw new RuntimeException(
-                    'Chưa thể chốt đợt: cần có ít nhất một Sheet và tất cả Sheet phải được trưởng phòng xác nhận. Còn '
+                    'Chưa thể chốt đợt: cần có ít nhất một Sheet và tất cả Sheet phải được xác nhận. Còn '
                     . $unconfirmedCount . ' Sheet chưa xác nhận.'
                 );
             }
@@ -228,7 +228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!PluginDepartmentassetsInventory::log(
                 $inventoryId,
                 'inventory_closed',
-                'Quản lý chốt đợt sau khi tất cả Sheet đã xác nhận.'
+                'Quản lý xác nhận Part II – BM-08 đã hoàn tất và chốt đợt sau khi tất cả Sheet đã xác nhận.'
             )) {
                 throw new RuntimeException('Không ghi được nhật ký chốt đợt.');
             }
@@ -242,9 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = $e->getMessage();
             $messageType = 'warning';
         }
-        }
     }
-}
 
 if (isset($_GET['unlocked'])) {
     $message = 'Đã mở khóa Sheet. Kết quả kiểm kê đã lưu được giữ nguyên.';
