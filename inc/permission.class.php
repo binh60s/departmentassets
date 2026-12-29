@@ -3,8 +3,9 @@
 /**
  * Plugin-specific authorization for inventory workflows.
  *
- * Every permission is independent from GLPI's global configuration rights.
- * Entity access remains a mandatory second check for every entity-scoped action.
+ * RIGHT_MANAGE bundles inventory-round administration. Department opinions
+ * have a separate permission and remain editable/deletable only by their creator.
+ * GLPI Entity access remains mandatory for entity-scoped operations.
  */
 class PluginDepartmentassetsPermission
 {
@@ -16,7 +17,8 @@ class PluginDepartmentassetsPermission
     const RIGHT_DELETE  = DELETE; // Legacy bit; deletion is now part of RIGHT_MANAGE.
     const RIGHT_CONFIRM = 128; // Legacy bit; saving and confirming a Sheet use RIGHT_MANAGE.
     const RIGHT_UNLOCK  = 256; // Legacy bit; unlocking a Sheet is part of RIGHT_MANAGE.
-    const RIGHT_NOTE_CREATE = 512;
+    const RIGHT_NOTE_MANAGE = 512;
+    const RIGHT_NOTE_CREATE = self::RIGHT_NOTE_MANAGE; // Legacy alias.
 
     const BM07_VIEW   = 1024;
     const BM07_CREATE = 2048;
@@ -39,7 +41,7 @@ class PluginDepartmentassetsPermission
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
                 self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
-                self::RIGHT_NOTE_CREATE => 'Tạo, sửa, xóa ý kiến phòng ban do chính mình tạo (chỉ khi đợt chưa khóa)',
+                self::RIGHT_NOTE_MANAGE => 'Tạo, sửa, xóa ý kiến phòng ban do chính mình tạo (chỉ khi đợt chưa khóa)',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
                 self::BM07_VIEW => 'Xem kế hoạch BM07',
@@ -121,7 +123,7 @@ class PluginDepartmentassetsPermission
 
     public static function canCreatePostInventoryNote($entitiesId, $hasAccessibleSheet = false)
     {
-        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_CREATE))
+        return (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_MANAGE))
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
     }
 
@@ -133,7 +135,7 @@ class PluginDepartmentassetsPermission
     ) {
         return (int) $ownerId === (int) Session::getLoginUserID()
             && (string) $inventoryStatus === 'open'
-            && (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_CREATE))
+            && (self::hasRight(self::RIGHT_MANAGE) || self::hasRight(self::RIGHT_NOTE_MANAGE))
             && (Session::haveAccessToEntity((int) $entitiesId) || (bool) $hasAccessibleSheet);
     }
 
