@@ -691,7 +691,7 @@ if (!$notes) {
         if ($items) {
             echo "<div class='mt-3'><div class='text-muted mb-1'>Đối tượng liên quan</div><ul class='mb-0'>";
             foreach ($items as $item) {
-                $prefixes = ['asset' => 'Tài sản snapshot: ', 'user' => 'Nhân viên: ', 'entity' => 'Phòng ban liên quan: '];
+                $prefixes = ['asset' => 'Tài sản: ', 'user' => 'Nhân viên: ', 'entity' => 'Phòng ban liên quan: '];
                 $prefix = $prefixes[$item['object_type']] ?? '';
                 echo "<li>" . plugin_departmentassets_post_escape($prefix . $item['object_label']) . "</li>";
             }
@@ -802,7 +802,7 @@ if ($legacyActions) {
     echo "</tbody></table></div></details>";
 }
 
-echo "<div class='card mb-3 post-inventory-reconciliation'><div class='card-header'><strong>Đối chiếu snapshot và kết quả thực tế</strong></div>";
+echo "<div class='card mb-3 post-inventory-reconciliation'><div class='card-header'><strong>Đối chiếu tài sản theo sổ sách và kết quả thực tế</strong></div>";
 echo "<div class='table-responsive'><table class='table table-sm table-striped table-hover mb-0 departmentassets-tree-table'><thead><tr>";
 echo "<th>STT</th><th>Loại</th><th>Phòng ban / Sheet</th><th>Tên tài sản</th><th>Cấu hình/Thông số</th><th>Serial</th><th>Mã tài sản</th><th>Kết quả</th><th>Ghi chú</th></tr></thead>";
 echo plugin_departmentassets_post_asset_table_rows($assets, $snapshotRelations, function ($asset) use ($accessibleSheets) {
