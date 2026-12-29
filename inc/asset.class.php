@@ -277,9 +277,13 @@ class PluginDepartmentassetsAsset
                 continue;
             }
 
-            $lines = [];
-            if ($typeName !== '') {
-                $lines[] = 'Loại: ' . $typeName;
+            // Keep keyboard/mouse configuration concise: Type - Manufacturer - Model.
+            // Missing values are omitted; the free-form comment is intentionally excluded.
+            $parts = [];
+            if ($isKeyboard) {
+                $parts[] = 'Bàn phím';
+            } elseif ($isMouse) {
+                $parts[] = 'Chuột';
             }
 
             $manufacturer = $manufacturers[(int) ($row['manufacturers_id'] ?? 0)] ?? '';
@@ -287,20 +291,15 @@ class PluginDepartmentassetsAsset
                 $manufacturer = trim((string) ($row['brand'] ?? ''));
             }
             if ($manufacturer !== '') {
-                $lines[] = 'Hãng: ' . $manufacturer;
+                $parts[] = $manufacturer;
             }
 
             $model = $models[(int) ($row['peripheralmodels_id'] ?? 0)] ?? '';
             if ($model !== '') {
-                $lines[] = 'Model: ' . $model;
+                $parts[] = $model;
             }
 
-            $comment = trim((string) ($row['comment'] ?? ''));
-            if ($comment !== '') {
-                $lines[] = 'Thông tin bổ sung: ' . $comment;
-            }
-
-            $configurations[$assetId] = implode("\n", $lines);
+            $configurations[$assetId] = implode(' - ', $parts);
         }
 
         return $configurations;
