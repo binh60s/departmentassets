@@ -24,7 +24,7 @@ function plugin_departmentassets_sheet_escape($value)
 
 function plugin_departmentassets_sheet_format_configuration($value)
 {
-    return preg_replace('/\\s*;\\s*/u', ";\\n", (string) $value);
+    return preg_replace('/\\s*;\\s*/u', ";\n", (string) $value);
 }
 
 function plugin_departmentassets_sheet_asset_table_rows($assets, $relations, $renderAsset)
