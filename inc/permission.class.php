@@ -107,8 +107,8 @@ class PluginDepartmentassetsPermission
     }
 
     /**
-     * Saving a draft and confirming/locking a Sheet are both covered by
-     * inventory management. Entity access remains mandatory.
+     * Saving a draft and confirming/locking a Sheet share RIGHT_CONFIRM.
+     * RIGHT_MANAGE also grants this capability. Entity access remains mandatory.
      */
     public static function canConfirmSheet($entitiesId)
     {
