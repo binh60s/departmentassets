@@ -21,8 +21,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['save_pattern'])) {
         $id = (int) ($_POST['id'] ?? 0);
         $pattern = trim((string) ($_POST['pattern'] ?? ''));
-        // Repair angle brackets that may have been saved as literal HTML entities.
-        $pattern = str_ireplace(['&#60;', '&#62;'], ['<', '>'], $pattern);
+        // Normalize both single- and double-encoded angle brackets.
+        for ($i = 0; $i < 3; $i++) {
+            $decoded = html_entity_decode($pattern, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decoded === $pattern) {
+                break;
+            }
+            $pattern = $decoded;
+        }
         $comment = trim((string) ($_POST['comment'] ?? ''));
         $sortOrder = (int) ($_POST['sort_order'] ?? 0);
         $active = isset($_POST['is_active']) ? 1 : 0;
@@ -95,7 +101,15 @@ foreach ($rows as $row) {
     echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo Html::hidden('form_type', ['value' => $selectedType]);
     echo Html::hidden('id', ['value' => (int) $row['id']]);
-    echo "<div class='col-md-5'><input class='form-control' name='pattern' maxlength='1000' required value='" . htmlspecialchars($row['pattern'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'></div>";
+    $displayPattern = (string) $row['pattern'];
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($displayPattern, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $displayPattern) {
+            break;
+        }
+        $displayPattern = $decoded;
+    }
+    echo "<div class='col-md-5'><input class='form-control' name='pattern' maxlength='1000' required value='" . htmlspecialchars($displayPattern, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'></div>";
     echo "<div class='col-md-1'><input class='form-control' type='number' name='sort_order' value='" . (int) $row['sort_order'] . "'></div>";
     echo "<div class='col-md-2'><label class='form-check'><input class='form-check-input' type='checkbox' name='is_active' value='1'" . ((int) $row['is_active'] ? ' checked' : '') . "> Kích hoạt</label></div>";
     echo "<div class='col-md-2'><input class='form-control' name='comment' value='" . htmlspecialchars($row['comment'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "' placeholder='Ghi chú'></div>";
