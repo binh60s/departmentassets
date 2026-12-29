@@ -653,11 +653,11 @@ foreach ($DB->request([
 }
 
 $baseUrl = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/';
-Html::header('Ghi nhận và xử lý (BM-08)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
+Html::header('Ghi nhận và xử lý (Part II - BM08/QT-TSCĐ)', $_SERVER['PHP_SELF'], 'tools', 'departmentassets_inventory');
 echo "<div class='container-fluid'>";
 echo "<div class='d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3'>";
-echo "<div><h2>Ghi nhận và xử lý (BM-08)</h2><div class='text-muted'>" . plugin_departmentassets_post_escape($inventory['code']) . " · " . plugin_departmentassets_post_escape($inventory['name']) . "</div></div>";
-echo "<div class='d-flex gap-2'><button class='btn btn-outline-secondary' type='button' onclick='window.print()'>In BM-08</button><a class='btn btn-outline-primary' href='" . plugin_departmentassets_post_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='" . plugin_departmentassets_post_escape($baseUrl . 'inventory.php?id=' . $inventoryId) . "'>Quay lại đợt</a></div></div>";
+echo "<div><h2>Ghi nhận và xử lý (Part II - BM08/QT-TSCĐ)</h2><div class='text-muted'>" . plugin_departmentassets_post_escape($inventory['code']) . " · " . plugin_departmentassets_post_escape($inventory['name']) . "</div></div>";
+echo "<div class='d-flex gap-2'><button class='btn btn-outline-secondary' type='button' onclick='window.print()'>In Part II - BM08</button><a class='btn btn-outline-primary' href='" . plugin_departmentassets_post_escape($baseUrl . 'report.php?id=' . $inventoryId) . "'>Báo cáo kiểm kê</a><a class='btn btn-secondary' href='" . plugin_departmentassets_post_escape($baseUrl . 'inventory.php?id=' . $inventoryId) . "'>Quay lại đợt</a></div></div>";
 
 if ($message !== '') {
     echo "<div class='alert alert-" . plugin_departmentassets_post_escape($messageType) . "'>" . plugin_departmentassets_post_escape($message) . "</div>";
