@@ -18,7 +18,7 @@ function plugin_departmentassets_inventory_escape($value)
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-// Inventory list access, creation and management use separate plugin rights.
+// The manager right includes inventory creation and all inventory-round administration.
 $activeEntity = (int) ($_SESSION['glpiactive_entity'] ?? -1);
 if (!PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_VIEW)
     && !PluginDepartmentassetsPermission::hasRight(PluginDepartmentassetsPermission::RIGHT_MANAGE)) {
