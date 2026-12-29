@@ -242,7 +242,7 @@ if (($_GET['export'] ?? '') === 'xls') {
         ['style' => 'meta', 'cells' => [['value' => 'Mã đợt', 'style' => 'label'], $inventory['code']]],
         ['style' => 'meta', 'cells' => [['value' => 'Tên đợt', 'style' => 'label'], $inventory['name']]],
         ['style' => 'meta', 'cells' => [['value' => 'Trạng thái đợt', 'style' => 'label'], $inventoryStatusLabel]],
-        ['style' => 'meta', 'cells' => [['value' => 'Thời điểm snapshot', 'style' => 'label'], $inventory['snapshot_at'] ?: '']],
+        ['style' => 'meta', 'cells' => [['value' => 'Thời điểm lập danh sách', 'style' => 'label'], $inventory['snapshot_at'] ?: '']],
         ['style' => 'meta', 'cells' => [['value' => 'Người chốt đợt', 'style' => 'label'], plugin_departmentassets_report_user($inventory['closed_by'] ?? 0)]],
         ['style' => 'meta', 'cells' => [['value' => 'Thời điểm chốt', 'style' => 'label'], $inventory['closed_at'] ?: '']],
         ['style' => 'body', 'cells' => []],
@@ -317,7 +317,7 @@ if (($_GET['export'] ?? '') === 'csv') {
         ['Mã đợt', $inventory['code']],
         ['Tên đợt', $inventory['name']],
         ['Trạng thái đợt', $inventoryStatusLabel],
-        ['Thời điểm snapshot', $inventory['snapshot_at'] ?: ''],
+        ['Thời điểm lập danh sách', $inventory['snapshot_at'] ?: ''],
         ['Người chốt đợt', plugin_departmentassets_report_user($inventory['closed_by'] ?? 0)],
         ['Thời điểm chốt', $inventory['closed_at'] ?: ''],
     ];
@@ -383,7 +383,7 @@ echo "<div class='card mb-3'><div class='card-body'><div class='row g-3'>";
 foreach ([
     ['Đơn vị quản lý', $entityName],
     ['Trạng thái đợt', $inventory['status'] === 'closed' ? 'Đã chốt' : ($inventory['status'] === 'open' ? 'Đang kiểm kê' : $inventory['status'])],
-    ['Thời điểm snapshot', $inventory['snapshot_at'] ?: '—'],
+    ['Thời điểm lập danh sách', $inventory['snapshot_at'] ?: '—'],
     ['Tổng Sheet', count($sheets)],
     ['Sheet đã xác nhận', $confirmedCount],
     ['Tổng tài sản', $totalAssets],
