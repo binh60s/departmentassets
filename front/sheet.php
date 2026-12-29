@@ -533,7 +533,7 @@ echo "</div></div></div>";
 
 echo "<div class='card'><div class='card-header d-flex align-items-center justify-content-between flex-wrap gap-2'><strong>Tài sản trong Sheet</strong><div class='d-flex align-items-center gap-2'><span class='text-muted'>" . count($assets) . " bản ghi snapshot</span><a class='btn btn-sm btn-outline-success' href='" . plugin_departmentassets_sheet_escape($baseUrl . 'sheet.php?id=' . $sheetId . '&export=xls') . "'>Xuất Excel (.xls)</a><a class='btn btn-sm btn-outline-secondary' href='"
     . plugin_departmentassets_sheet_escape($baseUrl . 'sheet.php?id=' . $sheetId . '&export=csv') . "'>Xuất CSV</a></div></div>";
-echo "<div class='px-3 pt-3 text-muted'>Đánh dấu checkbox = Có tài sản; bỏ chọn = Không có tài sản. Nhấn SAVE để lưu toàn bộ Sheet.</div>";
+echo "<div class='px-3 pt-3 text-muted'>Đánh dấu checkbox = Có tài sản; bỏ chọn = Không có tài sản. SAVE chỉ lưu tạm để tiếp tục rà soát; XÁC NHẬN SHEET sẽ khóa biên bản và gửi Ban kiểm kê.</div>";
 if ($isEditable && $assets) {
     echo "<form id='inventory-sheet-form' method='post'>";
     echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
