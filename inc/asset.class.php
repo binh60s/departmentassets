@@ -291,9 +291,6 @@ class PluginDepartmentassetsAsset
         return $configurations;
     }
 
-        return $configurations;
-    }
-
     /**
      * Đọc tài sản thuộc các Entity mà người dùng được phép truy cập.
      */
