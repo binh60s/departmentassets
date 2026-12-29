@@ -132,6 +132,16 @@ class PluginDepartmentassetsAsset
             $candidates[] = 'comment';
         }
 
+        if ($itemtype === 'Peripheral') {
+            $candidates = array_merge($candidates, [
+                'peripheraltypes_id',
+                'peripheralmodels_id',
+                'manufacturers_id',
+                'brand',
+                'comment',
+            ]);
+        }
+
         foreach ($candidates as $field) {
             if ($DB->fieldExists($table, $field)) {
                 $fields[] = $field;
@@ -206,6 +216,94 @@ class PluginDepartmentassetsAsset
         }
         $item = new $itemtype();
         return method_exists($item, 'can') && $item->can((int) $id, READ);
+    }
+
+    /**
+     * Build a concise configuration for keyboard and mouse peripherals only.
+     * Other Peripheral types intentionally keep an empty configuration.
+     */
+    private static function getPeripheralConfigurations($rows)
+    {
+        global $DB;
+
+        $typeIds = [];
+        $modelIds = [];
+        $manufacturerIds = [];
+
+        foreach ($rows as $row) {
+            if ((int) ($row['peripheraltypes_id'] ?? 0) > 0) {
+                $typeIds[] = (int) $row['peripheraltypes_id'];
+            }
+            if ((int) ($row['peripheralmodels_id'] ?? 0) > 0) {
+                $modelIds[] = (int) $row['peripheralmodels_id'];
+            }
+            if ((int) ($row['manufacturers_id'] ?? 0) > 0) {
+                $manufacturerIds[] = (int) $row['manufacturers_id'];
+            }
+        }
+
+        $loadNames = static function ($table, $ids) use ($DB) {
+            $names = [];
+            $ids = array_values(array_unique($ids));
+            if (!$ids || !$DB->tableExists($table)) {
+                return $names;
+            }
+            foreach ($DB->request([
+                'SELECT' => ['id', 'name'],
+                'FROM' => $table,
+                'WHERE' => ['id' => $ids],
+            ]) as $entry) {
+                $names[(int) $entry['id']] = trim((string) ($entry['name'] ?? ''));
+            }
+            return $names;
+        };
+
+        $types = $loadNames('glpi_peripheraltypes', $typeIds);
+        $models = $loadNames('glpi_peripheralmodels', $modelIds);
+        $manufacturers = $loadNames('glpi_manufacturers', $manufacturerIds);
+
+        $configurations = [];
+        foreach ($rows as $row) {
+            $assetId = (int) $row['id'];
+            $typeName = $types[(int) ($row['peripheraltypes_id'] ?? 0)] ?? '';
+            $normalizedType = strtolower((string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $typeName));
+
+            $isKeyboard = strpos($normalizedType, 'keyboard') !== false
+                || strpos($normalizedType, 'ban phim') !== false;
+            $isMouse = strpos($normalizedType, 'mouse') !== false
+                || strpos($normalizedType, 'chuot') !== false;
+
+            if (!$isKeyboard && !$isMouse) {
+                continue;
+            }
+
+            $lines = [];
+            if ($typeName !== '') {
+                $lines[] = 'Loại: ' . $typeName;
+            }
+
+            $manufacturer = $manufacturers[(int) ($row['manufacturers_id'] ?? 0)] ?? '';
+            if ($manufacturer === '') {
+                $manufacturer = trim((string) ($row['brand'] ?? ''));
+            }
+            if ($manufacturer !== '') {
+                $lines[] = 'Hãng: ' . $manufacturer;
+            }
+
+            $model = $models[(int) ($row['peripheralmodels_id'] ?? 0)] ?? '';
+            if ($model !== '') {
+                $lines[] = 'Model: ' . $model;
+            }
+
+            $comment = trim((string) ($row['comment'] ?? ''));
+            if ($comment !== '') {
+                $lines[] = 'Thông tin bổ sung: ' . $comment;
+            }
+
+            $configurations[$assetId] = implode("\\n", $lines);
+        }
+
+        return $configurations;
     }
 
     /**
@@ -303,6 +401,14 @@ class PluginDepartmentassetsAsset
                 $computerRow['configuration'] = $computerConfigurations[(int) $computerRow['id']] ?? '';
             }
             unset($computerRow);
+        }
+
+        if ($itemtype === 'Peripheral' && !empty($rows)) {
+            $peripheralConfigurations = self::getPeripheralConfigurations($rows);
+            foreach ($rows as &$peripheralRow) {
+                $peripheralRow['configuration'] = $peripheralConfigurations[(int) $peripheralRow['id']] ?? '';
+            }
+            unset($peripheralRow);
         }
 
         // Resolve department from the assigned User's Entity, not the asset or Location.
