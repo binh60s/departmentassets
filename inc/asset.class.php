@@ -219,8 +219,8 @@ class PluginDepartmentassetsAsset
     }
 
     /**
-     * Build a concise configuration for keyboard and mouse peripherals only.
-     * Other Peripheral types intentionally keep an empty configuration.
+     * Build a concise configuration for every Peripheral:
+     * Device Type - Manufacturer - Model. Missing values are omitted.
      */
     private static function getPeripheralConfigurations($rows)
     {
@@ -265,25 +265,11 @@ class PluginDepartmentassetsAsset
         $configurations = [];
         foreach ($rows as $row) {
             $assetId = (int) $row['id'];
-            $typeName = $types[(int) ($row['peripheraltypes_id'] ?? 0)] ?? '';
-            $normalizedType = strtolower((string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $typeName));
-
-            $isKeyboard = strpos($normalizedType, 'keyboard') !== false
-                || strpos($normalizedType, 'ban phim') !== false;
-            $isMouse = strpos($normalizedType, 'mouse') !== false
-                || strpos($normalizedType, 'chuot') !== false;
-
-            if (!$isKeyboard && !$isMouse) {
-                continue;
-            }
-
-            // Keep keyboard/mouse configuration concise: Type - Manufacturer - Model.
-            // Missing values are omitted; the free-form comment is intentionally excluded.
             $parts = [];
-            if ($isKeyboard) {
-                $parts[] = 'Bàn phím';
-            } elseif ($isMouse) {
-                $parts[] = 'Chuột';
+
+            $typeName = $types[(int) ($row['peripheraltypes_id'] ?? 0)] ?? '';
+            if ($typeName !== '') {
+                $parts[] = $typeName;
             }
 
             $manufacturer = $manufacturers[(int) ($row['manufacturers_id'] ?? 0)] ?? '';
@@ -301,6 +287,9 @@ class PluginDepartmentassetsAsset
 
             $configurations[$assetId] = implode(' - ', $parts);
         }
+
+        return $configurations;
+    }
 
         return $configurations;
     }
