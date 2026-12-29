@@ -51,7 +51,7 @@ class PluginDepartmentassetsProfile extends CommonGLPI
         $groups = PluginDepartmentassetsPermission::getRightsGroups();
 
         echo "<div class='spaced'>";
-        echo "<div class='alert alert-info'>Quyền trong tab này được cấu hình độc lập theo từng thao tác. Người dùng vẫn phải có quyền truy cập Entity tương ứng của GLPI.</div>";
+        echo "<div class='alert alert-info'>Quyền được cấu hình theo nhóm nghiệp vụ. Quản lý đợt bao gồm các thao tác quản trị; quyền ý kiến phòng ban áp dụng riêng theo người tạo. Người dùng vẫn phải có quyền truy cập Entity tương ứng của GLPI.</div>";
         echo "<form method='post' action='"
             . htmlspecialchars($CFG_GLPI['root_doc'] . '/plugins/departmentassets/front/profile.php', ENT_QUOTES, 'UTF-8')
             . "'>";
