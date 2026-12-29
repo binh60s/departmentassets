@@ -243,6 +243,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $messageType = 'warning';
         }
     }
+}
 
 if (isset($_GET['unlocked'])) {
     $message = 'Đã mở khóa Sheet. Kết quả kiểm kê đã lưu được giữ nguyên.';
