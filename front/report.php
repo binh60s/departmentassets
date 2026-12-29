@@ -9,16 +9,29 @@ Session::checkCentralAccess();
 
 global $DB, $CFG_GLPI;
 
+function plugin_departmentassets_report_decode_entities($value)
+{
+    $value = (string) $value;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $value) {
+            break;
+        }
+        $value = $decoded;
+    }
+    return $value;
+}
+
 function plugin_departmentassets_report_escape($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = plugin_departmentassets_report_decode_entities($value);
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 
 function plugin_departmentassets_report_entity_label($value)
 {
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = plugin_departmentassets_report_decode_entities($value);
     $parts = preg_split('/\\s*>\\s*/u', $value);
     $label = trim((string) end($parts));
     return $label !== '' ? $label : '—';
@@ -78,7 +91,7 @@ function plugin_departmentassets_report_csv_value($value)
 {
     // Dropdown::getDropdownName() may return HTML entities such as &#62;.
     // CSV is plain text, so decode entities before exporting.
-    $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = plugin_departmentassets_report_decode_entities($value);
     if (preg_match('/^[=+\-@\t\r]/', $value)) {
         return "'" . $value;
     }
