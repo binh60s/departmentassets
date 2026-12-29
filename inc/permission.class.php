@@ -12,13 +12,10 @@ class PluginDepartmentassetsPermission
     const RIGHT_NAME = 'plugin_departmentassets_inventory';
 
     const RIGHT_VIEW    = READ;
-    const RIGHT_CREATE  = CREATE; // Legacy bit; creation is now part of RIGHT_MANAGE.
     const RIGHT_MANAGE  = UPDATE;
-    const RIGHT_DELETE  = DELETE; // Legacy bit; deletion is now part of RIGHT_MANAGE.
-    const RIGHT_CONFIRM = 128; // Sheet save/confirmation right; RIGHT_MANAGE also includes it.
-    const RIGHT_UNLOCK  = 256; // Legacy bit; unlocking a Sheet is part of RIGHT_MANAGE.
-    const RIGHT_NOTE_MANAGE = 512;
-    const RIGHT_NOTE_CREATE = self::RIGHT_NOTE_MANAGE; // Legacy alias.
+    const RIGHT_CONFIRM = 128; // Sheet confirmation + department opinion permission.
+    const RIGHT_BM08_APPROVE = 8388608; // Reserved independent BM-08 approval permission.
+    const RIGHT_BM08_REJECT  = 16777216; // Reserved independent BM-08 rejection permission.
 
     const BM07_VIEW   = 1024;
     const BM07_CREATE = 2048;
@@ -40,9 +37,10 @@ class PluginDepartmentassetsPermission
         return [
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
-                self::RIGHT_MANAGE => 'Quản lý đợt: tạo/xóa đợt theo điều kiện, rà soát phạm vi, tạo Snapshot, lưu/xác nhận/mở khóa Sheet, biên tập BM-08 Part II và chốt khóa đợt',
-                self::RIGHT_CONFIRM => 'Xác nhận Sheet + ý kiến phòng ban (lưu tạm, xác nhận Sheet và quản lý ý kiến do chính mình tạo)',
-                // Ý kiến phòng ban dùng chung quyền xác nhận Sheet; quyền sở hữu được kiểm tra riêng.
+                self::RIGHT_MANAGE => 'Quản lý đợt (tạo đợt, rà soát phạm vi, tạo Snapshot, xóa đợt/Snapshot, mở khóa Sheet, trình duyệt BM-08, biên tập Part II và chốt đợt)',
+                self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê + Tạo ý kiến phòng ban',
+                self::RIGHT_BM08_APPROVE => 'Phê duyệt BM-08',
+                self::RIGHT_BM08_REJECT => 'Từ chối BM-08',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
                 self::BM07_VIEW => 'Xem kế hoạch BM07',
@@ -234,6 +232,23 @@ class PluginDepartmentassetsPermission
             'FROM' => 'glpi_profiles',
         ]) as $profile) {
             ProfileRight::fillProfileRights((int) $profile['id']);
+        }
+
+        // Remove superseded BM-08 permission bits from every Profile while
+        // preserving the current view/manage/confirm rights and all BM07 rights.
+        $legacyBm08Mask = CREATE | DELETE | 256 | 512;
+        foreach ($DB->request([
+            'SELECT' => ['profiles_id', 'rights'],
+            'FROM' => 'glpi_profilerights',
+            'WHERE' => ['name' => $rightName],
+        ]) as $row) {
+            $rights = (int) $row['rights'] & ~$legacyBm08Mask;
+            if ($rights !== (int) $row['rights']) {
+                $DB->update('glpi_profilerights', ['rights' => $rights], [
+                    'profiles_id' => (int) $row['profiles_id'],
+                    'name' => $rightName,
+                ]);
+            }
         }
 
         ProfileRight::cleanAllPossibleRights();
