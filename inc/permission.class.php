@@ -3,8 +3,9 @@
 /**
  * Plugin-specific authorization for inventory workflows.
  *
- * RIGHT_MANAGE bundles inventory-round administration. Department opinions
- * have a separate permission and remain editable/deletable only by their creator.
+ * RIGHT_MANAGE bundles inventory-round administration. Sheet confirmation
+ * and department opinions share RIGHT_CONFIRM; opinions remain owner-managed.
+ * BM-08 approval and rejection are reserved as independent rights.
  * GLPI Entity access remains mandatory for entity-scoped operations.
  */
 class PluginDepartmentassetsPermission
@@ -37,10 +38,10 @@ class PluginDepartmentassetsPermission
         return [
             'A. Đợt kiểm kê' => [
                 self::RIGHT_VIEW => 'Xem danh sách và chi tiết đợt kiểm kê',
-                self::RIGHT_MANAGE => 'Quản lý đợt (tạo đợt, rà soát phạm vi, tạo Snapshot, xóa đợt/Snapshot, mở khóa Sheet, trình duyệt BM-08, biên tập Part II và chốt đợt)',
+                self::RIGHT_MANAGE => 'Quản lý đợt',
                 self::RIGHT_CONFIRM => 'Xác nhận Sheet kiểm kê + Tạo ý kiến phòng ban',
-                self::RIGHT_BM08_APPROVE => 'Phê duyệt BM-08',
-                self::RIGHT_BM08_REJECT => 'Từ chối BM-08',
+                self::RIGHT_BM08_APPROVE => 'Phê duyệt BM08',
+                self::RIGHT_BM08_REJECT => 'Từ chối BM08',
             ],
             'B. BM07 – Kế hoạch kiểm kê' => [
                 self::BM07_VIEW => 'Xem kế hoạch BM07',
