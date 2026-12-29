@@ -641,7 +641,7 @@ HTML;
 
 if ($canConfirm) {
     echo "<div class='card mt-3'><div class='card-body d-flex align-items-center justify-content-between flex-wrap gap-2'>";
-    echo "<div><strong>Xác nhận Sheet</strong><div class='text-muted'>Người được cấp quyền Quản lý đợt và có quyền truy cập Entity phòng ban có thể lưu tạm hoặc xác nhận Sheet đã hoàn tất. Xác nhận sẽ khóa Sheet và gửi kết quả cho Ban kiểm kê.</div></div>";
+    echo "<div><strong>Xác nhận Sheet</strong><div class='text-muted'>Người được cấp quyền Xác nhận Sheet hoặc Quản lý đợt, đồng thời có quyền truy cập Entity phòng ban, có thể lưu tạm hoặc xác nhận Sheet đã hoàn tất. Xác nhận sẽ khóa Sheet và gửi kết quả cho Ban kiểm kê.</div></div>";
     echo "<form method='post' onsubmit=\"return confirm('Xác nhận Sheet đã hoàn tất? Sau khi xác nhận sẽ không thể sửa kết quả.');\">";
     echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
     echo Html::hidden('sheet_id', ['value' => $sheetId]);
