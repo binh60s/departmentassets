@@ -178,7 +178,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$canCloseInventory) {
             Html::displayErrorAndDie(__('You do not have permission to perform this action.'));
         }
-        $transactionStarted = false;
+        if (empty($_POST['bm08_part2_completed'])) {
+            $message = 'Vui lòng xác nhận Part II – BM-08 đã hoàn tất trước khi chốt đợt.';
+            $messageType = 'warning';
+        } else {
+            $transactionStarted = false;
         try {
             $DB->beginTransaction();
             $transactionStarted = true;
@@ -237,6 +241,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $message = $e->getMessage();
             $messageType = 'warning';
+        }
         }
     }
 }
@@ -387,6 +392,7 @@ if ($canManage && $inventory['status'] === 'open') {
         echo "<form method='post' onsubmit=\"return confirm('Xác nhận Part II – BM-08 đã hoàn tất và chốt đợt kiểm kê? Sau thao tác này toàn bộ dữ liệu sẽ chuyển sang chỉ xem.');\">";
         echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]);
         echo Html::hidden('inventory_id', ['value' => $inventoryId]);
+        echo "<div class='form-check mb-2'><input class='form-check-input' type='checkbox' id='bm08_part2_completed' name='bm08_part2_completed' value='1' required><label class='form-check-label' for='bm08_part2_completed'>Tôi xác nhận Part II – BM-08 đã hoàn tất.</label></div>";
         echo "<button class='btn btn-danger' name='close_inventory' value='1'>CHỐT ĐỢT KIỂM KÊ</button></form>";
     } else {
         echo "<button class='btn btn-secondary' disabled>Chưa đủ điều kiện chốt</button>";
