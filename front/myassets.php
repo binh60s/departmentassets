@@ -38,7 +38,7 @@ function plugin_departmentassets_escape($value)
 
 function plugin_departmentassets_format_configuration($value)
 {
-    return preg_replace('/\\s*;\\s*/u', ";\\n", (string) $value);
+    return preg_replace('/\\s*;\\s*/u', ";\n", (string) $value);
 }
 
 function plugin_departmentassets_dropdown($table, $id)
