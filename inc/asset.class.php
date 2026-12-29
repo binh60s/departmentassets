@@ -300,7 +300,7 @@ class PluginDepartmentassetsAsset
                 $lines[] = 'Thông tin bổ sung: ' . $comment;
             }
 
-            $configurations[$assetId] = implode("\\n", $lines);
+            $configurations[$assetId] = implode("\n", $lines);
         }
 
         return $configurations;
