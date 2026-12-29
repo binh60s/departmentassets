@@ -44,7 +44,7 @@ function plugin_departmentassets_report_user($id)
 
 function plugin_departmentassets_report_format_configuration($value)
 {
-    return preg_replace('/\\s*;\\s*/u', ";\\n", (string) $value);
+    return preg_replace('/\\s*;\\s*/u', ";\n", (string) $value);
 }
 
 function plugin_departmentassets_report_asset_table_rows($assets, $relations, $renderAsset)
