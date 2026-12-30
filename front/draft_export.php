@@ -26,6 +26,93 @@ if (!$preview || !PluginDepartmentassetsPermission::canManageInventory((int) $pr
 }
 
 $inventory = $preview['inventory'];
+
+// Bổ sung thông tin máy tính liên kết cho từng Printer trong danh sách dự kiến.
+// Phạm vi Computer được xác định từ chính Draft preview; Computer bị loại trừ
+// hoặc thuộc Sheet Entity bị loại trừ được xem là ngoài phạm vi rà soát.
+$computerScope = [];
+$printerIds = [];
+foreach ($preview['entities'] as $entityId => $entity) {
+    foreach ($entity['items'] as $asset) {
+        if (($asset['itemtype'] ?? '') === 'Computer') {
+            $computerScope[(int) $asset['id']] = empty($asset['is_excluded']);
+        } elseif (($asset['itemtype'] ?? '') === 'Printer') {
+            $printerIds[] = (int) $asset['id'];
+        }
+    }
+}
+$printerIds = array_values(array_unique(array_filter($printerIds)));
+$printerComputerLinks = [];
+if ($printerIds && $DB->tableExists('glpi_computers_items')) {
+    $computerIds = [];
+    foreach ($DB->request([
+        'SELECT' => ['computers_id', 'items_id'],
+        'FROM' => 'glpi_computers_items',
+        'WHERE' => [
+            'itemtype' => 'Printer',
+            'items_id' => $printerIds,
+            'is_deleted' => 0,
+        ],
+    ]) as $link) {
+        $printerId = (int) $link['items_id'];
+        $computerId = (int) $link['computers_id'];
+        $printerComputerLinks[$printerId][$computerId] = true;
+        $computerIds[$computerId] = $computerId;
+    }
+
+    $computerRows = [];
+    if ($computerIds && $DB->tableExists('glpi_computers')) {
+        foreach ($DB->request([
+            'SELECT' => ['id', 'name'],
+            'FROM' => 'glpi_computers',
+            'WHERE' => [
+                'id' => array_values($computerIds),
+                'is_deleted' => 0,
+                'is_template' => 0,
+            ],
+        ]) as $computer) {
+            $computerRows[(int) $computer['id']] = $computer;
+        }
+    }
+
+    foreach ($printerComputerLinks as $printerId => $linkedComputers) {
+        $names = [];
+        $hasInScope = false;
+        $hasOutOfScope = false;
+        foreach (array_keys($linkedComputers) as $computerId) {
+            $computer = $computerRows[$computerId] ?? null;
+            if (!$computer) {
+                continue;
+            }
+            $computerItem = new Computer();
+            if (!$computerItem->can($computerId, READ)) {
+                // Không tiết lộ tên máy tính mà người dùng không có quyền đọc.
+                $names[] = 'Máy tính ngoài phạm vi rà soát';
+                $hasOutOfScope = true;
+                continue;
+            }
+
+            $computerName = trim((string) ($computer['name'] ?? ''));
+            if ($computerName !== '') {
+                $names[] = $computerName;
+            }
+            if (!empty($computerScope[$computerId])) {
+                $hasInScope = true;
+            } else {
+                $hasOutOfScope = true;
+            }
+        }
+        $names = array_values(array_unique($names));
+        $printerLinkInfo[$printerId] = [
+            'names' => $names,
+            'status' => $hasInScope && $hasOutOfScope
+                ? 'Có liên kết hỗn hợp'
+                : ($hasInScope
+                    ? 'Có liên kết – trong phạm vi'
+                    : ($hasOutOfScope ? 'Có liên kết – ngoài phạm vi' : 'Chưa có liên kết')),
+        ];
+    }
+}
 $summaryRows = [
     ['style' => 'title', 'height' => 30, 'cells' => ['DANH SÁCH TÀI SẢN DỰ KIẾN KIỂM KÊ']],
     ['style' => 'meta', 'cells' => [['value' => 'Mã đợt', 'style' => 'label'], $inventory['code']]],
@@ -51,7 +138,7 @@ $assetRows = [
     ['style' => 'title', 'height' => 30, 'cells' => ['CHI TIẾT TÀI SẢN DỰ KIẾN']],
     ['style' => 'meta', 'cells' => [['value' => 'Mã đợt', 'style' => 'label'], $inventory['code'], ['value' => 'Tên đợt', 'style' => 'label'], $inventory['name']]],
     ['style' => 'meta', 'cells' => [['value' => 'Trạng thái', 'style' => 'label'], 'DỰ KIẾN – CHƯA TẠO SNAPSHOT']],
-    ['style' => 'header', 'height' => 30, 'cells' => ['STT', 'Entity / Phòng ban', 'Loại tài sản', 'Tên tài sản', 'Serial', 'Mã tài sản', 'Vị trí', 'Người sử dụng', 'Trạng thái phạm vi', 'Lý do loại trừ']],
+    ['style' => 'header', 'height' => 30, 'cells' => ['STT', 'Entity / Phòng ban', 'Loại tài sản', 'Tên tài sản', 'Serial', 'Mã tài sản', 'Vị trí', 'Người sử dụng', 'Máy tính liên kết', 'Trạng thái liên kết', 'Trạng thái phạm vi', 'Lý do loại trừ']],
 ];
 $index = 0;
 foreach ($preview['entities'] as $entityId => $entity) {
@@ -72,6 +159,12 @@ foreach ($preview['entities'] as $entityId => $entity) {
                 $asset['otherserial'] ?? '',
                 $location,
                 $user,
+                ($asset['itemtype'] ?? '') === 'Printer'
+                    ? implode('; ', $printerLinkInfo[(int) $asset['id']]['names'] ?? [])
+                    : '',
+                ($asset['itemtype'] ?? '') === 'Printer'
+                    ? ($printerLinkInfo[(int) $asset['id']]['status'] ?? 'Chưa có liên kết')
+                    : '',
                 !empty($asset['is_excluded']) ? 'Loại trừ' : 'Dự kiến đưa vào',
                 $asset['exclusion_reason'] ?? '',
             ],
@@ -85,5 +178,5 @@ if ($index === 0) {
 $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $inventory['code']);
 PluginDepartmentassetsSpreadsheetML::output('danh-sach-du-kien-' . $safeCode . '.xls', [
     ['name' => 'Tong hop', 'widths' => [220, 110, 110, 90, 110], 'rows' => $summaryRows],
-    ['name' => 'Chi tiet tai san', 'widths' => [55, 180, 130, 240, 150, 160, 180, 180, 140, 260], 'rows' => $assetRows],
+    ['name' => 'Chi tiet tai san', 'widths' => [55, 180, 130, 240, 150, 160, 180, 180, 240, 190, 140, 260], 'rows' => $assetRows],
 ]);
