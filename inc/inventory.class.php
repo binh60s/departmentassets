@@ -799,6 +799,7 @@ class PluginDepartmentassetsInventory
         $deniedByEntity = [];
         $assets = PluginDepartmentassetsAsset::getAssets(false, $deniedCount, $deniedByEntity);
         $excludedAssets = [];
+        $autoExcludedAssets = [];
         $restoredAutoExclusions = [];
         foreach ($DB->request([
             'SELECT' => ['itemtype', 'items_id', 'reason', 'users_id', 'date_creation'],
@@ -810,6 +811,9 @@ class PluginDepartmentassetsInventory
                 $restoredAutoExclusions[$key] = true;
             } else {
                 $excludedAssets[$key] = $row;
+                if (strpos((string) $row['reason'], 'AUTO_LINK_SCOPE:') === 0) {
+                    $autoExcludedAssets[$key] = true;
+                }
             }
         }
         $excludedSheets = [];
@@ -849,8 +853,16 @@ class PluginDepartmentassetsInventory
                 $byEntity[$entityId] = ['entities_id' => $entityId, 'assets' => 0, 'included' => 0, 'excluded' => 0, 'denied' => 0, 'auto_unreadable' => 0, 'items' => []];
             }
             $byEntity[$entityId]['assets']++;
-            $excluded = isset($excludedAssets[$key]) || isset($excludedSheets[$entityId]);
-            $byEntity[$entityId][$excluded ? 'excluded' : 'included']++;
+            $sheetExcluded = isset($excludedSheets[$entityId]);
+            $autoExcluded = isset($autoExcludedAssets[$key]) && !$sheetExcluded;
+            $excluded = isset($excludedAssets[$key]) || $sheetExcluded;
+            if ($sheetExcluded || (isset($excludedAssets[$key]) && !$autoExcluded)) {
+                $byEntity[$entityId]['excluded']++;
+            } elseif ($autoExcluded) {
+                $byEntity[$entityId]['auto_unreadable']++;
+            } else {
+                $byEntity[$entityId]['included']++;
+            }
             $asset['is_excluded'] = $excluded;
             $asset['exclusion_reason'] = $excludedAssets[$key]['reason'] ?? ($excludedSheets[$entityId]['reason'] ?? '');
             $byEntity[$entityId]['items'][] = $asset;
