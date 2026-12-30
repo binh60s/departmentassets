@@ -832,6 +832,7 @@ class PluginDepartmentassetsInventory
                     'included' => 0,
                     'excluded' => 0,
                     'denied' => 0,
+                    'auto_unreadable' => 0,
                     'items' => [],
                 ];
             }
@@ -842,7 +843,7 @@ class PluginDepartmentassetsInventory
             $key = $asset['itemtype'] . ':' . (int) $asset['id'];
             $assetEntities[$key] = $entityId;
             if (!isset($byEntity[$entityId])) {
-                $byEntity[$entityId] = ['entities_id' => $entityId, 'assets' => 0, 'included' => 0, 'excluded' => 0, 'denied' => 0, 'items' => []];
+                $byEntity[$entityId] = ['entities_id' => $entityId, 'assets' => 0, 'included' => 0, 'excluded' => 0, 'denied' => 0, 'auto_unreadable' => 0, 'items' => []];
             }
             $byEntity[$entityId]['assets']++;
             $excluded = isset($excludedAssets[$key]) || isset($excludedSheets[$entityId]);
@@ -859,6 +860,7 @@ class PluginDepartmentassetsInventory
                     'included' => 0,
                     'excluded' => 0,
                     'denied' => 0,
+                    'auto_unreadable' => 0,
                     'items' => [],
                 ];
             }
@@ -937,7 +939,7 @@ class PluginDepartmentassetsInventory
                     'reason' => $autoReason,
                 ];
                 $byEntity[$entityId]['included'] = max(0, (int) $byEntity[$entityId]['included'] - 1);
-                $byEntity[$entityId]['denied'] = (int) $byEntity[$entityId]['denied'] + 1;
+                $byEntity[$entityId]['auto_unreadable'] = (int) ($byEntity[$entityId]['auto_unreadable'] ?? 0) + 1;
             }
         }
         ksort($byEntity);
