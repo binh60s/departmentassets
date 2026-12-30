@@ -886,9 +886,11 @@ class PluginDepartmentassetsInventory
                 $excludedRow = $excludedAssets[$key] ?? [];
                 $itemtype = (string) ($excludedRow['itemtype'] ?? '');
                 $itemsId = (int) ($excludedRow['items_id'] ?? 0);
-                if ($itemtype === '' || $itemsId <= 0 || !class_exists($itemtype)) {
+                if ($itemtype === '' || $itemsId <= 0) {
                     continue;
                 }
+                // GLPI item classes may not be preloaded for assets hidden from getAssets().
+                // Resolve the itemtype through GLPI instead of requiring class_exists().
                 $item = getItemForItemtype($itemtype);
                 if (!$item || !method_exists($item, 'getTable')) {
                     continue;
@@ -921,7 +923,13 @@ class PluginDepartmentassetsInventory
                     'items' => [],
                 ];
             }
+            // Auto-excluded assets always count as unreadable.
             $byEntity[$entityId]['auto_unreadable']++;
+            // Assets already present in getAssets() were counted as excluded above.
+            // Add the exclusion count here only when the asset was absent from that list.
+            if (!isset($assetEntities[$key])) {
+                $byEntity[$entityId]['excluded']++;
+            }
         }
         foreach ($byEntity as $entityId => &$entitySummary) {
             if (isset($excludedSheets[(int) $entityId])) {
