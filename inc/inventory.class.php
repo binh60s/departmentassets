@@ -939,7 +939,16 @@ class PluginDepartmentassetsInventory
                     'reason' => $autoReason,
                 ];
                 $byEntity[$entityId]['included'] = max(0, (int) $byEntity[$entityId]['included'] - 1);
+                $byEntity[$entityId]['included'] = max(0, (int) $byEntity[$entityId]['included'] - 1);
                 $byEntity[$entityId]['auto_unreadable'] = (int) ($byEntity[$entityId]['auto_unreadable'] ?? 0) + 1;
+                foreach ($byEntity[$entityId]['items'] as &$previewItem) {
+                    if ((string) $previewItem['itemtype'] === $itemtype && (int) $previewItem['id'] === $assetId) {
+                        $previewItem['is_excluded'] = true;
+                        $previewItem['exclusion_reason'] = $autoReason;
+                        break;
+                    }
+                }
+                unset($previewItem);
             }
         }
         ksort($byEntity);
