@@ -858,9 +858,6 @@ class PluginDepartmentassetsInventory
             $excluded = isset($excludedAssets[$key]) || $sheetExcluded;
             if ($excluded) {
                 $byEntity[$entityId]['excluded']++;
-                if ($autoExcluded) {
-                    $byEntity[$entityId]['auto_unreadable']++;
-                }
             } else {
                 $byEntity[$entityId]['included']++;
             }
@@ -881,6 +878,51 @@ class PluginDepartmentassetsInventory
                 ];
             }
             $byEntity[(int) $entityId]['denied'] = (int) $count;
+        }
+        // Count active AUTO_LINK_SCOPE exclusions independently of the readable asset list.
+        // These assets may be absent from getAssets() because the current GLPI profile cannot read them.
+        foreach ($autoExcludedAssets as $key => $_) {
+            $entityId = isset($assetEntities[$key]) ? (int) $assetEntities[$key] : 0;
+            if ($entityId <= 0) {
+                $excludedRow = $excludedAssets[$key] ?? [];
+                $itemtype = (string) ($excludedRow['itemtype'] ?? '');
+                $itemsId = (int) ($excludedRow['items_id'] ?? 0);
+                if ($itemtype === '' || $itemsId <= 0 || !class_exists($itemtype)) {
+                    continue;
+                }
+                $item = getItemForItemtype($itemtype);
+                if (!$item || !method_exists($item, 'getTable')) {
+                    continue;
+                }
+                $table = (string) $item->getTable();
+                if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)
+                    || !$DB->tableExists($table)
+                    || !$DB->fieldExists($table, 'entities_id')) {
+                    continue;
+                }
+                $itemRow = $DB->request([
+                    'SELECT' => ['entities_id'],
+                    'FROM' => $table,
+                    'WHERE' => ['id' => $itemsId],
+                    'LIMIT' => 1,
+                ])->current();
+                if (!$itemRow) {
+                    continue;
+                }
+                $entityId = (int) $itemRow['entities_id'];
+            }
+            if (!isset($byEntity[$entityId])) {
+                $byEntity[$entityId] = [
+                    'entities_id' => $entityId,
+                    'assets' => 0,
+                    'included' => 0,
+                    'excluded' => 0,
+                    'denied' => 0,
+                    'auto_unreadable' => 0,
+                    'items' => [],
+                ];
+            }
+            $byEntity[$entityId]['auto_unreadable']++;
         }
         foreach ($byEntity as $entityId => &$entitySummary) {
             if (isset($excludedSheets[(int) $entityId])) {
