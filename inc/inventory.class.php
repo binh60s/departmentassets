@@ -854,7 +854,6 @@ class PluginDepartmentassetsInventory
             }
             $byEntity[$entityId]['assets']++;
             $sheetExcluded = isset($excludedSheets[$entityId]);
-            $autoExcluded = isset($autoExcludedAssets[$key]) && !$sheetExcluded;
             $excluded = isset($excludedAssets[$key]) || $sheetExcluded;
             if ($excluded) {
                 $byEntity[$entityId]['excluded']++;
