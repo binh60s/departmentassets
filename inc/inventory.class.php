@@ -796,12 +796,18 @@ class PluginDepartmentassetsInventory
         $deniedByEntity = [];
         $assets = PluginDepartmentassetsAsset::getAssets(false, $deniedCount, $deniedByEntity);
         $excludedAssets = [];
+        $restoredAutoExclusions = [];
         foreach ($DB->request([
             'SELECT' => ['itemtype', 'items_id', 'reason', 'users_id', 'date_creation'],
             'FROM' => 'glpi_plugin_departmentassets_inventory_exclusions',
             'WHERE' => ['inventories_id' => $inventoryId],
         ]) as $row) {
-            $excludedAssets[$row['itemtype'] . ':' . (int) $row['items_id']] = $row;
+            $key = $row['itemtype'] . ':' . (int) $row['items_id'];
+            if ((string) $row['reason'] === '__RESTORED_AUTO_LINK_SCOPE__') {
+                $restoredAutoExclusions[$key] = true;
+            } else {
+                $excludedAssets[$key] = $row;
+            }
         }
         $excludedSheets = [];
         foreach ($DB->request([
@@ -867,6 +873,7 @@ class PluginDepartmentassetsInventory
         unset($entitySummary);
         $conflicts = [];
         $links = [];
+        $linkedComputerInScope = [];
         if ($DB->tableExists('glpi_computers_items')) {
             foreach ($DB->request([
                 'SELECT' => ['computers_id', 'itemtype', 'items_id'],
@@ -876,6 +883,7 @@ class PluginDepartmentassetsInventory
                 $computerKey = 'Computer:' . (int) $link['computers_id'];
                 $linkedKey = (string) $link['itemtype'] . ':' . (int) $link['items_id'];
                 if (isset($assetEntities[$computerKey], $assetEntities[$linkedKey])) {
+                    $linkedComputerInScope[$linkedKey] = true;
                     $links[] = [
                         'computers_id' => (int) $link['computers_id'],
                         'itemtype' => (string) $link['itemtype'],
@@ -892,6 +900,44 @@ class PluginDepartmentassetsInventory
                         'asset_entity' => $assetEntities[$linkedKey],
                     ];
                 }
+            }
+        }
+        // Automatically exclude non-Printer assets that have no linked Computer in the reviewed scope.
+        // A single in-scope Computer link is sufficient, even if other links are outside the scope.
+        foreach ($assets as $asset) {
+            $itemtype = (string) $asset['itemtype'];
+            $assetId = (int) $asset['id'];
+            if ($itemtype === 'Computer' || $itemtype === 'Printer') {
+                continue;
+            }
+            $key = $itemtype . ':' . $assetId;
+            $entityId = (int) $asset['entities_id'];
+            if (isset($linkedComputerInScope[$key])
+                || isset($restoredAutoExclusions[$key])
+                || isset($excludedSheets[$entityId])
+                || isset($excludedAssets[$key])) {
+                continue;
+            }
+            $autoReason = 'AUTO_LINK_SCOPE: Không có máy tính liên kết trong phạm vi rà soát.';
+            $inserted = $DB->insert(
+                'glpi_plugin_departmentassets_inventory_exclusions',
+                [
+                    'inventories_id' => $inventoryId,
+                    'itemtype' => $itemtype,
+                    'items_id' => $assetId,
+                    'reason' => $autoReason,
+                    'users_id' => (int) Session::getLoginUserID(),
+                    'date_creation' => date('Y-m-d H:i:s'),
+                ]
+            );
+            if ($inserted) {
+                $excludedAssets[$key] = [
+                    'itemtype' => $itemtype,
+                    'items_id' => $assetId,
+                    'reason' => $autoReason,
+                ];
+                $byEntity[$entityId]['included'] = max(0, (int) $byEntity[$entityId]['included'] - 1);
+                $byEntity[$entityId]['denied'] = (int) $byEntity[$entityId]['denied'] + 1;
             }
         }
         ksort($byEntity);
@@ -989,7 +1035,16 @@ class PluginDepartmentassetsInventory
                 $action = 'draft_scope_excluded';
                 $details = 'Loại ' . $description . '. Lý do: ' . $reason;
             } else {
-                $ok = $DB->delete($table, $where);
+                $existing = $DB->request(['SELECT' => ['id', 'reason'], 'FROM' => $table, 'WHERE' => $where, 'LIMIT' => 1])->current();
+                if ($existing && strpos((string) $existing['reason'], 'AUTO_LINK_SCOPE:') === 0) {
+                    $ok = $DB->update($table, [
+                        'reason' => '__RESTORED_AUTO_LINK_SCOPE__',
+                        'users_id' => (int) Session::getLoginUserID(),
+                        'date_creation' => date('Y-m-d H:i:s'),
+                    ], ['id' => (int) $existing['id']]);
+                } else {
+                    $ok = $DB->delete($table, $where);
+                }
                 $action = 'draft_scope_restored';
                 $details = 'Khôi phục ' . $description . '. Lý do: ' . $reason;
             }
