@@ -392,10 +392,13 @@ class PluginDepartmentassetsInventory
             $now = date('Y-m-d H:i:s');
             $excludedAssets = [];
             foreach ($DB->request([
-                'SELECT' => ['itemtype', 'items_id'],
+                'SELECT' => ['itemtype', 'items_id', 'reason'],
                 'FROM' => 'glpi_plugin_departmentassets_inventory_exclusions',
                 'WHERE' => ['inventories_id' => $inventoryId],
             ]) as $excluded) {
+                if ((string) $excluded['reason'] === '__RESTORED_AUTO_LINK_SCOPE__') {
+                    continue;
+                }
                 $excludedAssets[$excluded['itemtype'] . ':' . (int) $excluded['items_id']] = true;
             }
             $excludedSheets = [];
