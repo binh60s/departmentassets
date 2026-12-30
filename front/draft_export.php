@@ -43,6 +43,7 @@ foreach ($preview['entities'] as $entityId => $entity) {
 }
 $printerIds = array_values(array_unique(array_filter($printerIds)));
 $printerComputerLinks = [];
+$printerLinkInfo = [];
 if ($printerIds && $DB->tableExists('glpi_computers_items')) {
     $computerIds = [];
     foreach ($DB->request([
@@ -82,6 +83,8 @@ if ($printerIds && $DB->tableExists('glpi_computers_items')) {
         foreach (array_keys($linkedComputers) as $computerId) {
             $computer = $computerRows[$computerId] ?? null;
             if (!$computer) {
+                $names[] = 'Máy tính không còn khả dụng';
+                $hasOutOfScope = true;
                 continue;
             }
             $computerItem = new Computer();
