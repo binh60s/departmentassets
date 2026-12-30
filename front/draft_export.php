@@ -27,37 +27,50 @@ if (!$preview || !PluginDepartmentassetsPermission::canManageInventory((int) $pr
 
 $inventory = $preview['inventory'];
 
-// Bổ sung thông tin máy tính liên kết cho từng Printer trong danh sách dự kiến.
-// Phạm vi Computer được xác định từ chính Draft preview; Computer bị loại trừ
-// hoặc thuộc Sheet Entity bị loại trừ được xem là ngoài phạm vi rà soát.
+// Bổ sung thông tin máy tính liên kết cho tất cả tài sản, ngoại trừ Computer.
+ // Phạm vi Computer được xác định từ chính Draft preview; Computer bị loại trừ
+ // hoặc thuộc Sheet Entity bị loại trừ được xem là ngoài phạm vi rà soát.
 $computerScope = [];
-$printerIds = [];
+$linkedAssetIds = [];
+$assetComputerLinks = [];
+$assetLinkInfo = [];
 foreach ($preview['entities'] as $entityId => $entity) {
     foreach ($entity['items'] as $asset) {
-        if (($asset['itemtype'] ?? '') === 'Computer') {
-            $computerScope[(int) $asset['id']] = empty($asset['is_excluded']);
-        } elseif (($asset['itemtype'] ?? '') === 'Printer') {
-            $printerIds[] = (int) $asset['id'];
+        $itemtype = (string) ($asset['itemtype'] ?? '');
+        $assetId = (int) ($asset['id'] ?? 0);
+        if ($itemtype === 'Computer') {
+            $computerScope[$assetId] = empty($asset['is_excluded']);
+        } elseif ($itemtype !== '' && $assetId > 0) {
+            $linkedAssetIds[$itemtype][$assetId] = $assetId;
         }
     }
 }
-$printerIds = array_values(array_unique(array_filter($printerIds)));
-$printerComputerLinks = [];
-$printerLinkInfo = [];
-if ($printerIds && $DB->tableExists('glpi_computers_items')) {
+if ($linkedAssetIds && $DB->tableExists('glpi_computers_items')) {
+    $itemtypes = array_keys($linkedAssetIds);
+    $allAssetIds = [];
+    foreach ($linkedAssetIds as $ids) {
+        foreach ($ids as $assetId) {
+            $allAssetIds[$assetId] = $assetId;
+        }
+    }
     $computerIds = [];
     foreach ($DB->request([
-        'SELECT' => ['computers_id', 'items_id'],
+        'SELECT' => ['itemtype', 'items_id', 'computers_id'],
         'FROM' => 'glpi_computers_items',
         'WHERE' => [
-            'itemtype' => 'Printer',
-            'items_id' => $printerIds,
+            'itemtype' => $itemtypes,
+            'items_id' => array_values($allAssetIds),
             'is_deleted' => 0,
         ],
     ]) as $link) {
-        $printerId = (int) $link['items_id'];
+        $itemtype = (string) $link['itemtype'];
+        $assetId = (int) $link['items_id'];
         $computerId = (int) $link['computers_id'];
-        $printerComputerLinks[$printerId][$computerId] = true;
+        // Chỉ nhận đúng cặp loại tài sản và ID đã có trong Draft preview.
+        if (!isset($linkedAssetIds[$itemtype][$assetId])) {
+            continue;
+        }
+        $assetComputerLinks[$itemtype][$assetId][$computerId] = true;
         $computerIds[$computerId] = $computerId;
     }
 
@@ -76,44 +89,46 @@ if ($printerIds && $DB->tableExists('glpi_computers_items')) {
         }
     }
 
-    foreach ($printerComputerLinks as $printerId => $linkedComputers) {
-        $names = [];
-        $hasInScope = false;
-        $hasOutOfScope = false;
-        foreach (array_keys($linkedComputers) as $computerId) {
-            $computer = $computerRows[$computerId] ?? null;
-            if (!$computer) {
-                $names[] = 'Máy tính không còn khả dụng';
-                $hasOutOfScope = true;
-                continue;
-            }
-            $computerItem = new Computer();
-            if (!$computerItem->can($computerId, READ)) {
-                // Không tiết lộ tên máy tính mà người dùng không có quyền đọc.
-                $names[] = 'Máy tính ngoài phạm vi rà soát';
-                $hasOutOfScope = true;
-                continue;
-            }
+    foreach ($assetComputerLinks as $itemtype => $assets) {
+        foreach ($assets as $assetId => $linkedComputers) {
+            $names = [];
+            $hasInScope = false;
+            $hasOutOfScope = false;
+            foreach (array_keys($linkedComputers) as $computerId) {
+                $computer = $computerRows[$computerId] ?? null;
+                if (!$computer) {
+                    $names[] = 'Máy tính không còn khả dụng';
+                    $hasOutOfScope = true;
+                    continue;
+                }
+                $computerItem = new Computer();
+                if (!$computerItem->can($computerId, READ)) {
+                    // Không tiết lộ tên máy tính mà người dùng không có quyền đọc.
+                    $names[] = 'Máy tính ngoài phạm vi rà soát';
+                    $hasOutOfScope = true;
+                    continue;
+                }
 
-            $computerName = trim((string) ($computer['name'] ?? ''));
-            if ($computerName !== '') {
-                $names[] = $computerName;
+                $computerName = trim((string) ($computer['name'] ?? ''));
+                if ($computerName !== '') {
+                    $names[] = $computerName;
+                }
+                if (!empty($computerScope[$computerId])) {
+                    $hasInScope = true;
+                } else {
+                    $hasOutOfScope = true;
+                }
             }
-            if (!empty($computerScope[$computerId])) {
-                $hasInScope = true;
-            } else {
-                $hasOutOfScope = true;
-            }
+            $names = array_values(array_unique($names));
+            $assetLinkInfo[$itemtype][$assetId] = [
+                'names' => $names,
+                'status' => $hasInScope && $hasOutOfScope
+                    ? 'Có liên kết hỗn hợp'
+                    : ($hasInScope
+                        ? 'Có liên kết – trong phạm vi'
+                        : ($hasOutOfScope ? 'Có liên kết – ngoài phạm vi' : 'Chưa có liên kết')),
+            ];
         }
-        $names = array_values(array_unique($names));
-        $printerLinkInfo[$printerId] = [
-            'names' => $names,
-            'status' => $hasInScope && $hasOutOfScope
-                ? 'Có liên kết hỗn hợp'
-                : ($hasInScope
-                    ? 'Có liên kết – trong phạm vi'
-                    : ($hasOutOfScope ? 'Có liên kết – ngoài phạm vi' : 'Chưa có liên kết')),
-        ];
     }
 }
 $summaryRows = [
@@ -162,11 +177,11 @@ foreach ($preview['entities'] as $entityId => $entity) {
                 $asset['otherserial'] ?? '',
                 $location,
                 $user,
-                ($asset['itemtype'] ?? '') === 'Printer'
-                    ? implode('; ', $printerLinkInfo[(int) $asset['id']]['names'] ?? [])
+                ($asset['itemtype'] ?? '') !== 'Computer'
+                    ? implode('; ', $assetLinkInfo[$asset['itemtype']][(int) $asset['id']]['names'] ?? [])
                     : '',
-                ($asset['itemtype'] ?? '') === 'Printer'
-                    ? ($printerLinkInfo[(int) $asset['id']]['status'] ?? 'Chưa có liên kết')
+                ($asset['itemtype'] ?? '') !== 'Computer'
+                    ? ($assetLinkInfo[$asset['itemtype']][(int) $asset['id']]['status'] ?? 'Chưa có liên kết')
                     : '',
                 !empty($asset['is_excluded']) ? 'Loại trừ' : 'Dự kiến đưa vào',
                 $asset['exclusion_reason'] ?? '',
