@@ -159,7 +159,7 @@ foreach ($preview['entities'] as $entity) {
     $totalAssets += (int) $entity['assets'];
     $totalIncluded += (int) $entity['included'];
     $totalExcluded += (int) $entity['excluded'];
-    $totalDenied += (int) $entity['denied'];
+    $totalDenied += (int) $entity['denied'] + (int) ($entity['auto_unreadable'] ?? 0);
 }
 $canSnapshot = (int) $preview['unresolved_denied_count'] === 0
     && $totalIncluded > 0 && !$unresolvedConflicts;
@@ -313,7 +313,7 @@ if (!$preview['entities']) {
 foreach ($preview['entities'] as $entityId => $entity) {
     $sheetExcluded = isset($preview['excluded_sheets'][$entityId]);
     $entityName = Dropdown::getDropdownName('glpi_entities', (int) $entityId);
-    echo "<tr><td><strong>" . plugin_departmentassets_review_escape(plugin_departmentassets_review_entity_leaf($entityId)) . "</strong>" . ($sheetExcluded ? " <span class='badge bg-secondary'>Đã loại Sheet</span><div class='text-muted'>" . plugin_departmentassets_review_escape($preview['excluded_sheets'][$entityId]['reason']) . "</div>" : "") . "</td><td class='text-end'>" . ((int) $entity['assets'] + (int) $entity['denied']) . "</td><td class='text-end'>" . (int) $entity['included'] . "</td><td class='text-end'>" . (int) $entity['excluded'] . "</td><td class='text-end'>" . (int) $entity['denied'] . "</td><td>";
+    echo "<tr><td><strong>" . plugin_departmentassets_review_escape(plugin_departmentassets_review_entity_leaf($entityId)) . "</strong>" . ($sheetExcluded ? " <span class='badge bg-secondary'>Đã loại Sheet</span><div class='text-muted'>" . plugin_departmentassets_review_escape($preview['excluded_sheets'][$entityId]['reason']) . "</div>" : "") . "</td><td class='text-end'>" . ((int) $entity['assets'] + (int) $entity['denied']) . "</td><td class='text-end'>" . (int) $entity['included'] . "</td><td class='text-end'>" . (int) $entity['excluded'] . "</td><td class='text-end'>" . ((int) $entity['denied'] + (int) ($entity['auto_unreadable'] ?? 0)) . "</td><td>";
     if ($sheetExcluded) {
         echo "<form method='post' class='d-inline' data-scope-ajax data-tree-target-key='asset-entity-" . (int) $entityId . "'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('inventory_id', ['value' => $inventoryId]) . Html::hidden('entities_id', ['value' => (int) $entityId]) . "<input type='hidden' name='reason' value='Khôi phục Sheet vào phạm vi Draft'><button class='btn btn-sm btn-outline-success' name='restore_sheet' value='1'>Khôi phục Sheet</button></form>";
     } else {
