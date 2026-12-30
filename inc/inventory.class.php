@@ -856,10 +856,11 @@ class PluginDepartmentassetsInventory
             $sheetExcluded = isset($excludedSheets[$entityId]);
             $autoExcluded = isset($autoExcludedAssets[$key]) && !$sheetExcluded;
             $excluded = isset($excludedAssets[$key]) || $sheetExcluded;
-            if ($sheetExcluded || (isset($excludedAssets[$key]) && !$autoExcluded)) {
+            if ($excluded) {
                 $byEntity[$entityId]['excluded']++;
-            } elseif ($autoExcluded) {
-                $byEntity[$entityId]['auto_unreadable']++;
+                if ($autoExcluded) {
+                    $byEntity[$entityId]['auto_unreadable']++;
+                }
             } else {
                 $byEntity[$entityId]['included']++;
             }
@@ -954,6 +955,7 @@ class PluginDepartmentassetsInventory
                     'reason' => $autoReason,
                 ];
                 $byEntity[$entityId]['included'] = max(0, (int) $byEntity[$entityId]['included'] - 1);
+                $byEntity[$entityId]['excluded'] = (int) ($byEntity[$entityId]['excluded'] ?? 0) + 1;
                 $byEntity[$entityId]['auto_unreadable'] = (int) ($byEntity[$entityId]['auto_unreadable'] ?? 0) + 1;
                 foreach ($byEntity[$entityId]['items'] as &$previewItem) {
                     if ((string) $previewItem['itemtype'] === $itemtype && (int) $previewItem['id'] === $assetId) {
