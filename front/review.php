@@ -278,7 +278,7 @@ foreach ($preview['entities'] as $entityId => $entity) {
     $byType = [];
     foreach ($entity['items'] as $asset) $byType[$asset['itemtype']][] = $asset;
     echo "<details class='scope-tree-node scope-asset-entity' data-tree-key='" . $entityKey . "'><summary><strong>" . plugin_departmentassets_review_escape(plugin_departmentassets_review_entity_leaf($entityId))
-        . "</strong> <span class='text-muted'>· " . count($entity['items']) . " tài sản · Đưa vào: " . (int) $entity['included'] . " · Loại trừ: " . (int) $entity['excluded'] . " · Không đọc được: " . (int) $entity['denied'] . "</span>"
+        . "</strong> <span class='text-muted'>· " . count($entity['items']) . " tài sản · Đưa vào: " . (int) $entity['included'] . " · Loại trừ: " . (int) $entity['excluded'] . " · Không đọc được: " . ((int) $entity['denied'] + (int) ($entity['auto_unreadable'] ?? 0)) . "</span>"
         . ($sheetExcluded ? " <span class='badge bg-secondary'>Đã loại Sheet</span>" : "") . "</summary>";
     if ($sheetExcluded) echo "<div class='scope-tree-leaf text-muted'>Sheet đã bị loại: " . plugin_departmentassets_review_escape($preview['excluded_sheets'][(int) $entityId]['reason']) . ". Khôi phục Sheet ở bảng Tổng hợp theo Phòng ban để thao tác từng tài sản.</div>";
     foreach ($byType as $itemtype => $typeAssets) {
