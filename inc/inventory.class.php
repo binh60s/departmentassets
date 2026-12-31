@@ -409,6 +409,33 @@ class PluginDepartmentassetsInventory
             ]) as $excluded) {
                 $excludedSheets[(int) $excluded['entities_id']] = true;
             }
+            // Individually auto-excluded unreadable assets are visible in Draft with
+            // Restore controls and do not block Snapshot. Only unresolved unreadable
+            // assets that are not individually excluded remain a blocker.
+            foreach ($DB->request([
+                'SELECT' => ['itemtype', 'items_id', 'reason'],
+                'FROM' => 'glpi_plugin_departmentassets_inventory_exclusions',
+                'WHERE' => ['inventories_id' => $inventoryId],
+            ]) as $autoExclusion) {
+                if (strpos((string) $autoExclusion['reason'], 'AUTO_LINK_SCOPE:') !== 0) continue;
+                $autoItem = getItemForItemtype((string) $autoExclusion['itemtype']);
+                if (!$autoItem || !method_exists($autoItem, 'getTable')) continue;
+                $autoTable = (string) $autoItem->getTable();
+                if (!preg_match('/^[a-zA-Z0-9_]+$/', $autoTable)
+                    || !$DB->tableExists($autoTable)
+                    || !$DB->fieldExists($autoTable, 'entities_id')) continue;
+                $autoFields = ['entities_id'];
+                if ($DB->fieldExists($autoTable, 'is_deleted')) $autoFields[] = 'is_deleted';
+                $autoAsset = $DB->request([
+                    'SELECT' => $autoFields, 'FROM' => $autoTable,
+                    'WHERE' => ['id' => (int) $autoExclusion['items_id']], 'LIMIT' => 1,
+                ])->current();
+                if (!$autoAsset || (isset($autoAsset['is_deleted']) && (int) $autoAsset['is_deleted'] !== 0)) continue;
+                $autoEntity = (int) $autoAsset['entities_id'];
+                if (isset($deniedByEntity[$autoEntity]) && (int) $deniedByEntity[$autoEntity] > 0) {
+                    $deniedByEntity[$autoEntity]--;
+                }
+            }
             foreach ($deniedByEntity as $deniedEntityId => $deniedCountForEntity) {
                 if ((int) $deniedCountForEntity > 0 && !isset($excludedSheets[(int) $deniedEntityId])) {
                     throw new RuntimeException(
@@ -1020,6 +1047,10 @@ class PluginDepartmentassetsInventory
                 $byEntity[$entityId]['excluded']++;
             }
             $byEntity[$entityId]['auto_unreadable']++;
+            if (!isset($assetEntities[$key]) && isset($deniedByEntity[$entityId])
+                && (int) $deniedByEntity[$entityId] > 0) {
+                $deniedByEntity[$entityId]--;
+            }
         }
         foreach ($byEntity as $entityId => &$entitySummary) {
             if (isset($excludedSheets[(int) $entityId])) {
