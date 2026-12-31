@@ -595,7 +595,7 @@ echo plugin_departmentassets_sheet_asset_table_rows($assets, $snapshotRelations,
     $assetEntityName = plugin_departmentassets_sheet_entity_label(Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']));
     $isPresent = (int) ($result['is_present'] ?? 0) === 1;
     $note = (string) ($result['note'] ?? '');
-    $itemTypeLabel = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
+    $itemTypeLabel = plugin_departmentassets_localized_itemtype_name($asset['itemtype']);
     $html = "<td>" . plugin_departmentassets_sheet_escape($itemTypeLabel) . "</td>";
     $html .= "<td>" . plugin_departmentassets_sheet_escape($locationName) . "</td>";
     $assetUrl = PluginDepartmentassetsAsset::getAssetUrl($asset['itemtype'], $asset['items_id']);
