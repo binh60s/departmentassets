@@ -389,6 +389,10 @@ class PluginDepartmentassetsInventory
             $deniedCount = 0;
             $deniedByEntity = [];
             $assets = PluginDepartmentassetsAsset::getAssets(false, $deniedCount, $deniedByEntity);
+            $readableAssetKeys = [];
+            foreach ($assets as $readableAsset) {
+                $readableAssetKeys[$readableAsset['itemtype'] . ':' . (int) $readableAsset['id']] = true;
+            }
             $now = date('Y-m-d H:i:s');
             $excludedAssets = [];
             foreach ($DB->request([
@@ -418,6 +422,9 @@ class PluginDepartmentassetsInventory
                 'WHERE' => ['inventories_id' => $inventoryId],
             ]) as $autoExclusion) {
                 if (strpos((string) $autoExclusion['reason'], 'AUTO_LINK_SCOPE:') !== 0) continue;
+                $autoKey = (string) $autoExclusion['itemtype'] . ':' . (int) $autoExclusion['items_id'];
+                // Readable auto exclusions are not part of deniedByEntity.
+                if (isset($readableAssetKeys[$autoKey])) continue;
                 $autoItem = getItemForItemtype((string) $autoExclusion['itemtype']);
                 if (!$autoItem || !method_exists($autoItem, 'getTable')) continue;
                 $autoTable = (string) $autoItem->getTable();
