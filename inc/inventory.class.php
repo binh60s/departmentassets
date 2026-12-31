@@ -975,13 +975,16 @@ class PluginDepartmentassetsInventory
                     || !$DB->fieldExists($table, 'entities_id')) {
                     continue;
                 }
+                $itemFields = ['entities_id'];
+                if ($DB->fieldExists($table, 'is_deleted')) $itemFields[] = 'is_deleted';
                 $itemRow = $DB->request([
-                    'SELECT' => ['entities_id'],
+                    'SELECT' => $itemFields,
                     'FROM' => $table,
                     'WHERE' => ['id' => $itemsId],
                     'LIMIT' => 1,
                 ])->current();
-                if (!$itemRow) {
+                // Soft-deleted GLPI assets never appear in Draft.
+                if (!$itemRow || (isset($itemRow['is_deleted']) && (int) $itemRow['is_deleted'] !== 0)) {
                     continue;
                 }
                 $entityId = (int) $itemRow['entities_id'];
@@ -997,13 +1000,26 @@ class PluginDepartmentassetsInventory
                     'items' => [],
                 ];
             }
-            // Auto-excluded assets always count as unreadable.
-            $byEntity[$entityId]['auto_unreadable']++;
-            // Assets already present in getAssets() were counted as excluded above.
-            // Add the exclusion count here only when the asset was absent from that list.
+            // Keep non-deleted auto-excluded assets visible in Draft even when the
+            // current GLPI profile cannot read their details. Use a neutral placeholder
+            // and retain the Restore action without exposing protected asset fields.
             if (!isset($assetEntities[$key])) {
+                $byEntity[$entityId]['items'][] = [
+                    'id' => $itemsId,
+                    'itemtype' => $itemtype,
+                    'entities_id' => $entityId,
+                    'name' => 'Tài sản không đọc được theo quyền GLPI',
+                    'serial' => '',
+                    'otherserial' => '',
+                    'configuration' => '',
+                    'is_excluded' => true,
+                    'exclusion_reason' => (string) ($excludedRow['reason'] ?? 'AUTO_LINK_SCOPE'),
+                    'is_unreadable_auto_exclusion' => true,
+                ];
+                $byEntity[$entityId]['assets']++;
                 $byEntity[$entityId]['excluded']++;
             }
+            $byEntity[$entityId]['auto_unreadable']++;
         }
         foreach ($byEntity as $entityId => &$entitySummary) {
             if (isset($excludedSheets[(int) $entityId])) {
@@ -1109,6 +1125,34 @@ class PluginDepartmentassetsInventory
                 if ($candidate['itemtype'] === $itemtype && (int) $candidate['id'] === $itemId) {
                     $inScope = true;
                     break;
+                }
+            }
+            // Restoring an unreadable automatic exclusion is allowed for inventory
+            // managers, but protected asset details remain hidden. Verify the marker,
+            // live GLPI record, soft-delete state and Entity access.
+            if (!$inScope && !$exclude) {
+                $autoRow = $DB->request([
+                    'SELECT' => ['reason'],
+                    'FROM' => 'glpi_plugin_departmentassets_inventory_exclusions',
+                    'WHERE' => ['inventories_id' => $inventoryId, 'itemtype' => $itemtype, 'items_id' => $itemId],
+                    'LIMIT' => 1,
+                ])->current();
+                $item = getItemForItemtype($itemtype);
+                if ($autoRow && strpos((string) $autoRow['reason'], 'AUTO_LINK_SCOPE:') === 0
+                    && $item && method_exists($item, 'getTable')) {
+                    $assetTable = (string) $item->getTable();
+                    if (preg_match('/^[a-zA-Z0-9_]+$/', $assetTable)
+                        && $DB->tableExists($assetTable) && $DB->fieldExists($assetTable, 'entities_id')) {
+                        $fields = ['entities_id'];
+                        if ($DB->fieldExists($assetTable, 'is_deleted')) $fields[] = 'is_deleted';
+                        $assetRow = $DB->request([
+                            'SELECT' => $fields, 'FROM' => $assetTable,
+                            'WHERE' => ['id' => $itemId], 'LIMIT' => 1,
+                        ])->current();
+                        $inScope = $assetRow
+                            && (!isset($assetRow['is_deleted']) || (int) $assetRow['is_deleted'] === 0)
+                            && Session::haveAccessToEntity((int) $assetRow['entities_id']);
+                    }
                 }
             }
             if (!$inScope) {
