@@ -2,6 +2,7 @@
 include('../../../inc/includes.php');
 Session::checkCentralAccess();
 require_once __DIR__ . '/../inc/inventory.class.php';
+require_once __DIR__ . '/../inc/localization.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 global $DB, $CFG_GLPI;
 
@@ -262,7 +263,7 @@ if ($unlinkedPeripherals) {
     foreach ($unlinkedPeripherals as $asset) {
         $key = $asset['itemtype'] . ':' . (int) $asset['id'];
         $excluded = isset($preview['excluded_assets'][$key]) || isset($preview['excluded_sheets'][(int) $asset['entities_id']]);
-        echo "<div class='scope-tree-leaf'><span>" . plugin_departmentassets_review_escape($asset['itemtype']) . " (#" . (int) $asset['id'] . ") - " . plugin_departmentassets_review_escape($asset['name']) . "</span>"
+        echo "<div class='scope-tree-leaf'><span>" . plugin_departmentassets_review_escape(plugin_departmentassets_localized_itemtype_name($asset['itemtype'])) . " (#" . (int) $asset['id'] . ") - " . plugin_departmentassets_review_escape($asset['name']) . "</span>"
             . " <span class='text-muted'>· " . plugin_departmentassets_review_escape(plugin_departmentassets_review_entity_leaf($asset['entities_id'])) . "</span>"
             . ($excluded ? " <span class='badge bg-secondary'>Loại trừ</span>" : "") . "</div>";
     }
