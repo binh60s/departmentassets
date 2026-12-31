@@ -9,6 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 require_once(__DIR__ . '/../inc/asset.class.php');
+require_once(__DIR__ . '/../inc/localization.class.php');
 require_once(__DIR__ . '/../inc/preference.class.php');
 require_once(__DIR__ . '/../inc/spreadsheetml.class.php');
 
@@ -69,13 +70,7 @@ function plugin_departmentassets_entity_label($value)
 
 function plugin_departmentassets_itemtype_name($itemtype)
 {
-    $item = getItemForItemtype($itemtype);
-
-    if ($item && method_exists($item, 'getTypeName')) {
-        return $item->getTypeName(1);
-    }
-
-    return $itemtype;
+    return plugin_departmentassets_localized_itemtype_name($itemtype);
 }
 
 function plugin_departmentassets_cell($column, $asset)
