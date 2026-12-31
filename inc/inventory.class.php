@@ -1045,11 +1045,10 @@ class PluginDepartmentassetsInventory
                 ];
                 $byEntity[$entityId]['assets']++;
                 $byEntity[$entityId]['excluded']++;
-            }
-            $byEntity[$entityId]['auto_unreadable']++;
-            if (!isset($assetEntities[$key]) && isset($deniedByEntity[$entityId])
-                && (int) $deniedByEntity[$entityId] > 0) {
-                $deniedByEntity[$entityId]--;
+                $byEntity[$entityId]['auto_unreadable']++;
+                if (isset($deniedByEntity[$entityId]) && (int) $deniedByEntity[$entityId] > 0) {
+                    $deniedByEntity[$entityId]--;
+                }
             }
         }
         foreach ($byEntity as $entityId => &$entitySummary) {
@@ -1095,7 +1094,6 @@ class PluginDepartmentassetsInventory
                 ];
                 $byEntity[$entityId]['included'] = max(0, (int) $byEntity[$entityId]['included'] - 1);
                 $byEntity[$entityId]['excluded'] = (int) ($byEntity[$entityId]['excluded'] ?? 0) + 1;
-                $byEntity[$entityId]['auto_unreadable'] = (int) ($byEntity[$entityId]['auto_unreadable'] ?? 0) + 1;
                 foreach ($byEntity[$entityId]['items'] as &$previewItem) {
                     if ((string) $previewItem['itemtype'] === $itemtype && (int) $previewItem['id'] === $assetId) {
                         $previewItem['is_excluded'] = true;
