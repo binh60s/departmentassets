@@ -36,6 +36,34 @@ function plugin_departmentassets_report_entity_label($value)
     $label = trim((string) end($parts));
     return $label !== '' ? $label : '—';
 }
+function plugin_departmentassets_asset_type_label($itemtype)
+{
+    global $LANG, $CFG_GLPI;
+
+    $itemtype = trim((string) $itemtype);
+    if ($itemtype === '') {
+        return '';
+    }
+
+    // Generic Objects stores custom labels in its generated locale files.
+    // Load the active language file when the label has not already been loaded.
+    if ($itemtype === 'PluginGenericobjectCcdcbanghe') {
+        $language = (string) ($_SESSION['glpilanguage'] ?? ($CFG_GLPI['language'] ?? 'vi_VN'));
+        $language = preg_replace('/[^A-Za-z0-9_]/', '', $language);
+        $localeFile = GLPI_ROOT . '/files/_plugins/genericobject/locales/ccdcbanghe/ccdcbanghe.' . $language . '.php';
+        if (is_file($localeFile) && !isset($LANG['genericobject'][$itemtype][0])) {
+            include_once $localeFile;
+        }
+        $label = trim((string) ($LANG['genericobject'][$itemtype][0] ?? ''));
+        if ($label !== '') {
+            return $label;
+        }
+        return 'Công cụ dụng cụ';
+    }
+
+    return $itemtype;
+}
+
 function plugin_departmentassets_report_user($id)
 {
     return (int) $id > 0 ? getUserName((int) $id) : '—';
@@ -323,7 +351,7 @@ if (($_GET['export'] ?? '') === 'xls') {
         $assetEntity = Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']);
         $assetRows[] = ['style' => ($assetIndex++ % 2 === 0 ? 'body' : 'alt'), 'cells' => [
             plugin_departmentassets_report_entity_label($sheet['name']),
-            $asset['itemtype'], $asset['snapshot_name'], plugin_departmentassets_report_format_configuration($asset['configuration']),
+            plugin_departmentassets_asset_type_label($asset['itemtype']), $asset['snapshot_name'], plugin_departmentassets_report_format_configuration($asset['configuration']),
             $asset['snapshot_serial'], $asset['snapshot_otherserial'],
             plugin_departmentassets_report_entity_label($assetEntity), $location, $asset['ownership'],
             plugin_departmentassets_report_user($asset['users_id']),
@@ -388,7 +416,7 @@ if (($_GET['export'] ?? '') === 'csv') {
             $sheet['checked_at'] ?: '',
             plugin_departmentassets_report_user($sheet['confirmed_by']),
             $sheet['confirmed_at'] ?: '',
-            $asset['itemtype'],
+            plugin_departmentassets_asset_type_label($asset['itemtype']),
             $asset['snapshot_name'],
             plugin_departmentassets_report_format_configuration($asset['configuration']),
             $asset['snapshot_serial'],
