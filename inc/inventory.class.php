@@ -843,7 +843,16 @@ class PluginDepartmentassetsInventory
                 $computerKey = 'Computer:' . (int) $link['computers_id'];
                 $linkedKey = (string) $link['itemtype'] . ':' . (int) $link['items_id'];
                 if (isset($assetEntities[$computerKey], $assetEntities[$linkedKey])) {
-                    $linkedComputerInScope[$linkedKey] = true;
+                    // A linked Computer only qualifies when both assets and both
+                    // Entity Sheets remain included in the reviewed scope.
+                    if (!isset($excludedAssets[$computerKey])
+                        && !isset($excludedAssets[$linkedKey])
+                        && !isset($excludedSheets[$assetEntities[$computerKey]])
+                        && !isset($excludedSheets[$assetEntities[$linkedKey]])) {
+                        $linkedComputerInScope[$linkedKey] = true;
+                    }
+                    // Keep every readable active relation in the scope hash; snapshot
+                    // creation uses the same relation set for concurrency validation.
                     $links[] = [
                         'computers_id' => (int) $link['computers_id'],
                         'itemtype' => (string) $link['itemtype'],
