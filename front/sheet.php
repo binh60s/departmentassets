@@ -2,6 +2,7 @@
 include('../../../inc/includes.php');
 Session::checkCentralAccess();
 require_once __DIR__ . '/../inc/asset.class.php';
+require_once __DIR__ . '/../inc/localization.class.php';
 require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 require_once __DIR__ . '/../inc/spreadsheetml.class.php';
@@ -444,7 +445,7 @@ if (($_GET['export'] ?? '') === 'xls') {
     $exportIndex = 0;
     foreach ($assets as $assetId => $asset) {
         $result = $results[$assetId] ?? [];
-        $itemTypeLabel = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
+        $itemTypeLabel = plugin_departmentassets_localized_itemtype_name($asset['itemtype']);
         $location = (int) $asset['locations_id'] > 0
             ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '';
         $entity = Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']);
@@ -477,8 +478,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     ]);
     foreach ($assets as $assetId => $asset) {
         $result = $results[$assetId] ?? [];
-        $itemTypeLabel = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe'
-            ? 'CCDC' : $asset['itemtype'];
+        $itemTypeLabel = plugin_departmentassets_localized_itemtype_name($asset['itemtype']);
         $location = (int) $asset['locations_id'] > 0
             ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '';
         $entity = Dropdown::getDropdownName('glpi_entities', (int) $asset['asset_entities_id']);
