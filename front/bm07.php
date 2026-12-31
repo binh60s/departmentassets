@@ -167,6 +167,7 @@ if ($row && isset($_GET['print'])) {
         echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>' . plugin_departmentassets_bm07_e($row['code']) . ' - BM07</title><style>
         @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
+        .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 4mm; }
         body { margin: 0; color: #000; background: #fff; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.45; }
         .paper { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 25mm 25mm 20mm; background: #fff; }
         .rule { width: 62%; margin: 0 auto; border-top: 1px dashed #222; height: 0; }
@@ -186,7 +187,7 @@ if ($row && isset($_GET['print'])) {
         @media print { .toolbar { display: none; } .paper { margin: 0; } }
         @media screen { body { background: #e9ecef; } .paper { box-shadow: 0 1px 8px #999; } }
         </style></head><body><div class="toolbar"><button onclick="window.print()">In / Lưu thành PDF</button></div><main class="paper">'
-        . '<div class="rule"></div><h1 class="title">KẾ HOẠCH KIỂM KÊ TÀI SẢN</h1><div class="code">(BM07/QT-TSCĐ)</div><div class="rule"></div>'
+        . '<img class="bm07-logo" src="' . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . '" alt="Tiêu đề BM-07"><div class="rule"></div><h1 class="title">KẾ HOẠCH KIỂM KÊ TÀI SẢN</h1><div class="code">(BM07/QT-TSCĐ)</div><div class="rule"></div>'
         . '<div class="field"><strong>Mã BM-07:</strong> ' . plugin_departmentassets_bm07_e($row['code']) . '</div>'
         . '<div class="field"><strong>Phòng khởi xướng:</strong> ' . plugin_departmentassets_bm07_e($row['originating_department']) . '</div>'
         . '<div class="field"><strong>Ngày lập kế hoạch:</strong> ' . $dateText($row['plan_date']) . '</div>'
@@ -257,6 +258,7 @@ if (!$id && !isset($_GET['new'])) {
     };
     if ($editable) {
         echo "<style>
+        .bm07-editor .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 4mm; }
         .bm07-editor { width:210mm; max-width:100%; min-height:297mm; margin:0 auto; padding:22mm 25mm; background:#fff; color:#000; font-family:'Times New Roman',Times,serif; font-size:12pt; line-height:1.45; box-shadow:0 1px 8px #bbb; }
         .bm07-editor .rule { width:62%; margin:0 auto; border-top:1px dashed #222; }
         .bm07-editor h3 { margin:4mm 0 0; text-align:center; font-size:14pt; font-weight:bold; }
@@ -269,7 +271,7 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-editor .editor-actions { margin-top:10mm; }
         @media screen { .bm07-editor { margin-bottom:20px; } }
         </style><div class='bm07-editor'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
-        echo "<div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
+        echo "<img class='bm07-logo' src='" . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . "' alt='Tiêu đề BM-07'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
         echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07:</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
         echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng:</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', $defaultOrigin) . "'></div>";
         echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch:</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date', $today) . "'></div>";
@@ -286,6 +288,7 @@ if (!$id && !isset($_GET['new'])) {
             return $time ? date('d / m / Y', $time) : '____ / ____ / ______';
         };
         echo "<style>
+        .bm07-paper-preview .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 4mm; }
         .bm07-paper-preview { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 22mm 25mm; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.45; box-shadow: 0 1px 8px #bbb; }
         .bm07-paper-preview .rule { width: 62%; margin: 0 auto; border-top: 1px dashed #222; }
         .bm07-paper-preview h3 { margin: 4mm 0 0; text-align: center; font-size: 14pt; font-weight: bold; }
@@ -296,7 +299,7 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-paper-preview .signature-line { width: 48%; border-bottom: 1px solid #111; margin-top: 18mm; }
         .bm07-paper-preview .signature-caption { margin-top: 1mm; font-style: italic; }
         </style>";
-        echo "<div class='bm07-paper-preview'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
+        echo "<div class='bm07-paper-preview'><img class='bm07-logo' src='" . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . "' alt='Tiêu đề BM-07'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
         echo "<div class='field'><strong>Mã BM-07:</strong> " . plugin_departmentassets_bm07_e($row['code']) . "</div>";
         echo "<div class='field'><strong>Phòng khởi xướng:</strong> " . plugin_departmentassets_bm07_e($row['originating_department']) . "</div>";
         echo "<div class='field'><strong>Ngày lập kế hoạch:</strong> " . $dateText($row['plan_date']) . "</div>";
