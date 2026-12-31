@@ -141,15 +141,47 @@ $summaryRows = [
     ['style' => 'body', 'cells' => []],
     ['style' => 'header', 'cells' => ['Phòng ban / Entity', 'Tổng tài sản đọc được', 'Đưa vào dự kiến', 'Loại trừ', 'Không đọc được']],
 ];
+// Excel tự tính các chỉ tiêu từ Sheet Chi tiet tai san; PHP chỉ tạo nhãn và công thức.
 foreach ($preview['entities'] as $entityId => $entity) {
     $entityName = Dropdown::getDropdownName('glpi_entities', (int) $entityId);
+    $entityLabel = plugin_departmentassets_draft_decode_entities($entityName);
     $summaryRows[] = ['style' => 'body', 'cells' => [
-        plugin_departmentassets_draft_decode_entities($entityName),
-        ['value' => (int) $entity['assets'], 'type' => 'Number'],
-        ['value' => (int) $entity['included'], 'type' => 'Number'],
-        ['value' => (int) $entity['excluded'], 'type' => 'Number'],
-        ['value' => (int) $entity['denied'], 'type' => 'Number'],
+        $entityLabel,
+        ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R5C2:R65536C2,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+        ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R5C2:R65536C2,RC1,\'Chi tiet tai san\'!R5C11:R65536C11,"Dự kiến đưa vào"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+        ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R5C2:R65536C2,RC1,\'Chi tiet tai san\'!R5C11:R65536C11,"Loại trừ"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+        ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R5C2:R65536C2,RC1,\'Chi tiet tai san\'!R5C11:R65536C11,"Không đọc được"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
     ]];
+}
+
+// Bảng thứ hai: tổng hợp theo loại tài sản.
+$assetTypes = [];
+foreach ($preview['entities'] as $entity) {
+    foreach ($entity['items'] as $asset) {
+        $itemtype = trim((string) ($asset['itemtype'] ?? ''));
+        if ($itemtype !== '') {
+            $assetTypes[$itemtype] = $itemtype;
+        }
+    }
+}
+if ($assetTypes) {
+    $summaryRows[] = ['style' => 'body', 'cells' => []];
+    $summaryRows[] = ['style' => 'header', 'cells' => [
+        'Loại tài sản',
+        'Tổng tài sản đọc được',
+        'Đưa vào dự kiến',
+        'Loại trừ',
+        'Không đọc được',
+    ]];
+    foreach (array_values($assetTypes) as $itemtype) {
+        $summaryRows[] = ['style' => 'body', 'cells' => [
+            $itemtype,
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R5C3:R65536C3,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R5C3:R65536C3,RC1,\'Chi tiet tai san\'!R5C11:R65536C11,"Dự kiến đưa vào"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R5C3:R65536C3,RC1,\'Chi tiet tai san\'!R5C11:R65536C11,"Loại trừ"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R5C3:R65536C3,RC1,\'Chi tiet tai san\'!R5C11:R65536C11,"Không đọc được"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+        ]];
+    }
 }
 
 $assetRows = [
