@@ -144,7 +144,7 @@ $summaryRows = [
 // Excel tự tính các chỉ tiêu từ Sheet Chi tiet tai san; PHP chỉ tạo nhãn và công thức.
 foreach ($preview['entities'] as $entityId => $entity) {
     $entityName = Dropdown::getDropdownName('glpi_entities', (int) $entityId);
-    $entityLabel = trim((string) preg_replace('/^.*>\\s*/u', '', plugin_departmentassets_draft_decode_entities($entityName)));
+    $entityLabel = trim((string) preg_replace('/^.*>\s*/u', '', plugin_departmentassets_draft_decode_entities($entityName)));
     $summaryRows[] = ['style' => 'body', 'cells' => [
         $entityLabel,
         ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R5C2:R65536C2,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
