@@ -1,6 +1,7 @@
 <?php
 include('../../../inc/includes.php');
 require_once __DIR__ . '/../inc/asset.class.php';
+require_once __DIR__ . '/../inc/localization.class.php';
 require_once __DIR__ . '/../inc/inventory.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 Session::checkCentralAccess();
@@ -841,7 +842,7 @@ echo "<div class='table-responsive'><table class='table table-sm table-striped t
 echo "<th>STT</th><th>Loại</th><th>Phòng ban / Sheet</th><th>Tên tài sản</th><th>Cấu hình/Thông số</th><th>Serial</th><th>Mã tài sản</th><th>Kết quả</th><th>Ghi chú</th></tr></thead>";
 echo plugin_departmentassets_post_asset_table_rows($assets, $snapshotRelations, function ($asset) use ($accessibleSheets) {
     $sheetName = plugin_departmentassets_post_sheet_label($accessibleSheets[(int) $asset['sheets_id']]['name'] ?? '—');
-    $itemType = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
+    $itemType = plugin_departmentassets_localized_itemtype_name($asset['itemtype']);
     $html = "<td>" . plugin_departmentassets_post_escape($itemType) . "</td>";
     $html .= "<td>" . plugin_departmentassets_post_escape($sheetName) . "</td>";
     $assetUrl = PluginDepartmentassetsAsset::getAssetUrl($asset['itemtype'], $asset['items_id']);
