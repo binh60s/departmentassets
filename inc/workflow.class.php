@@ -163,7 +163,13 @@ class PluginDepartmentassetsWorkflow
             if ($name !== '') $requesters[] = $name;
         }
 
-        $entity = Dropdown::getDropdownName('glpi_entities', (int) ($ticket['entities_id'] ?? 0));
+        $entityRow = $DB->request([
+            'SELECT' => ['completename'],
+            'FROM' => 'glpi_entities',
+            'WHERE' => ['id' => (int) ($ticket['entities_id'] ?? 0)],
+            'LIMIT' => 1
+        ])->current();
+        $entity = (string) ($entityRow['completename'] ?? '');
         $asset = 'Không xác định';
         $itemtype = (string) ($ticket['itemtype'] ?? '');
         $itemsId = (int) ($ticket['items_id'] ?? 0);
