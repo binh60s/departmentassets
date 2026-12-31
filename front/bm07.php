@@ -187,7 +187,7 @@ if ($row && isset($_GET['print'])) {
         @media print { .toolbar { display: none; } .paper { margin: 0; } }
         @media screen { body { background: #e9ecef; } .paper { box-shadow: 0 1px 8px #999; } }
         </style></head><body><div class="toolbar"><button onclick="window.print()">In / Lưu thành PDF</button></div><main class="paper">'
-        . '<img class="bm07-logo" src="' . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . '" alt="Tiêu đề BM-07"><div class="rule"></div><h1 class="title">KẾ HOẠCH KIỂM KÊ TÀI SẢN</h1><div class="code">(BM07/QT-TSCĐ)</div><div class="rule"></div>'
+        . '<img class="bm07-logo" src="' . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . '" alt="Tiêu đề BM-07">'
         . '<div class="field"><strong>Mã BM-07:</strong> ' . plugin_departmentassets_bm07_e($row['code']) . '</div>'
         . '<div class="field"><strong>Phòng khởi xướng:</strong> ' . plugin_departmentassets_bm07_e($row['originating_department']) . '</div>'
         . '<div class="field"><strong>Ngày lập kế hoạch:</strong> ' . $dateText($row['plan_date']) . '</div>'
@@ -271,7 +271,7 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-editor .editor-actions { margin-top:10mm; }
         @media screen { .bm07-editor { margin-bottom:20px; } }
         </style><div class='bm07-editor'><form method='post'>" . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken(true)]) . Html::hidden('id', ['value' => $id]);
-        echo "<img class='bm07-logo' src='" . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . "' alt='Tiêu đề BM-07'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
+        echo "<img class='bm07-logo' src='" . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . "' alt='Tiêu đề BM-07'>";
         echo "<div class='row g-3'><div class='col-md-4'><label class='form-label'>Mã BM-07:</label><input class='form-control' name='code' required maxlength='64' pattern='[A-Za-z0-9_-]{3,64}' value='" . $v('code') . "' placeholder='BM07-2027-01'></div>";
         echo "<div class='col-md-4'><label class='form-label'>Phòng khởi xướng:</label><input class='form-control' name='originating_department' required value='" . $v('originating_department', $defaultOrigin) . "'></div>";
         echo "<div class='col-md-4'><label class='form-label'>Ngày lập kế hoạch:</label><input class='form-control' type='date' name='plan_date' value='" . $v('plan_date', $today) . "'></div>";
