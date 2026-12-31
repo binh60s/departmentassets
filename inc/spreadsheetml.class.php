@@ -30,10 +30,12 @@ class PluginDepartmentassetsSpreadsheetML
             $value = $cell['value'] ?? '';
             $style = $cell['style'] ?? $rowStyle;
             $type = $cell['type'] ?? 'String';
+            $formula = isset($cell['formula']) ? (string) $cell['formula'] : '';
         } else {
             $value = $cell;
             $style = $rowStyle;
             $type = 'String';
+            $formula = '';
         }
 
         $allowedStyles = ['title', 'meta', 'label', 'header', 'body', 'alt', 'number'];
@@ -45,6 +47,7 @@ class PluginDepartmentassetsSpreadsheetML
         }
 
         return '<Cell' . ($mergeAcross > 0 ? ' ss:MergeAcross="' . (int) $mergeAcross . '"' : '')
+            . ($formula !== '' ? ' ss:Formula="' . self::xml($formula) . '"' : '')
             . ' ss:StyleID="' . $style . '"><Data ss:Type="' . $type . '">'
             . self::xml($value) . '</Data></Cell>';
     }
