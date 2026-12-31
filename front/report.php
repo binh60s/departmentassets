@@ -315,7 +315,7 @@ if (($_GET['export'] ?? '') === 'xls') {
     ]];
     $assetTypes = [];
     foreach ($assets as $asset) {
-        $assetType = (string) $asset['itemtype'];
+        $assetType = plugin_departmentassets_asset_type_label($asset['itemtype']);
         if (!in_array($assetType, $assetTypes, true)) {
             $assetTypes[] = $assetType;
         }
@@ -482,7 +482,7 @@ echo "<th>STT</th><th>Sheet / Phòng ban</th><th>Loại</th><th>Tên tài sản<
 echo plugin_departmentassets_report_asset_table_rows($assets, $snapshotRelations, function ($asset) use ($sheets) {
     $location = (int) $asset['locations_id'] > 0 ? Dropdown::getDropdownName('glpi_locations', (int) $asset['locations_id']) : '—';
     $sheetName = plugin_departmentassets_report_entity_label($sheets[(int) $asset['sheets_id']]['name'] ?? '—');
-    $itemType = $asset['itemtype'] === 'PluginGenericobjectCcdcbanghe' ? 'CCDC' : $asset['itemtype'];
+    $itemType = plugin_departmentassets_asset_type_label($asset['itemtype']);
     $html = "<td>" . plugin_departmentassets_report_escape($sheetName) . "</td>";
     $html .= "<td>" . plugin_departmentassets_report_escape($itemType) . "</td>";
     $assetUrl = PluginDepartmentassetsAsset::getAssetUrl($asset['itemtype'], $asset['items_id']);
