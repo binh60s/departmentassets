@@ -299,7 +299,7 @@ if (!$id && !isset($_GET['new'])) {
         .bm07-paper-preview .signature-line { width: 48%; border-bottom: 1px solid #111; margin-top: 18mm; }
         .bm07-paper-preview .signature-caption { margin-top: 1mm; font-style: italic; }
         </style>";
-        echo "<div class='bm07-paper-preview'><img class='bm07-logo' src='" . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . "' alt='Tiêu đề BM-07'><div class='rule'></div><h3>KẾ HOẠCH KIỂM KÊ TÀI SẢN</h3><div class='form-code'>(BM07/QT-TSCĐ)</div><div class='rule'></div>";
+        echo "<div class='bm07-paper-preview'><img class='bm07-logo' src='" . plugin_departmentassets_bm07_e($CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM07.png') . "' alt='Tiêu đề BM-07'>";
         echo "<div class='field'><strong>Mã BM-07:</strong> " . plugin_departmentassets_bm07_e($row['code']) . "</div>";
         echo "<div class='field'><strong>Phòng khởi xướng:</strong> " . plugin_departmentassets_bm07_e($row['originating_department']) . "</div>";
         echo "<div class='field'><strong>Ngày lập kế hoạch:</strong> " . $dateText($row['plan_date']) . "</div>";
