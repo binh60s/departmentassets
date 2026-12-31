@@ -824,6 +824,73 @@ class PluginDepartmentassetsInventory
         ]) as $row) {
             $excludedSheets[(int) $row['entities_id']] = $row;
         }
+        // Build the reviewed asset map and current in-scope Computer links before
+        // classifying exclusions, so obsolete automatic exclusions do not leak
+        // into the UI/export counters.
+        $assetEntities = [];
+        foreach ($assets as $asset) {
+            $assetEntities[$asset['itemtype'] . ':' . (int) $asset['id']] = (int) $asset['entities_id'];
+        }
+        $conflicts = [];
+        $links = [];
+        $linkedComputerInScope = [];
+        if ($DB->tableExists('glpi_computers_items')) {
+            foreach ($DB->request([
+                'SELECT' => ['computers_id', 'itemtype', 'items_id'],
+                'FROM' => 'glpi_computers_items',
+                'WHERE' => ['is_deleted' => 0],
+            ]) as $link) {
+                $computerKey = 'Computer:' . (int) $link['computers_id'];
+                $linkedKey = (string) $link['itemtype'] . ':' . (int) $link['items_id'];
+                if (isset($assetEntities[$computerKey], $assetEntities[$linkedKey])) {
+                    $linkedComputerInScope[$linkedKey] = true;
+                    $links[] = [
+                        'computers_id' => (int) $link['computers_id'],
+                        'itemtype' => (string) $link['itemtype'],
+                        'items_id' => (int) $link['items_id'],
+                    ];
+                }
+                if (isset($assetEntities[$computerKey], $assetEntities[$linkedKey])
+                    && $assetEntities[$computerKey] !== $assetEntities[$linkedKey]) {
+                    $conflicts[] = [
+                        'computer_id' => (int) $link['computers_id'],
+                        'itemtype' => (string) $link['itemtype'],
+                        'items_id' => (int) $link['items_id'],
+                        'computer_entity' => $assetEntities[$computerKey],
+                        'asset_entity' => $assetEntities[$linkedKey],
+                    ];
+                }
+            }
+        }
+
+        // Reconcile obsolete automatic exclusions before calculating preview counts.
+        // Only Monitor and Peripheral require an in-scope Computer link. Independent
+        // Generic Objects (for example CCDC desks, chairs and cabinets) remain eligible.
+        foreach ($autoExcludedAssets as $key => $_) {
+            $excludedRow = $excludedAssets[$key] ?? [];
+            $itemtype = (string) ($excludedRow['itemtype'] ?? '');
+            if (!in_array($itemtype, ['Monitor', 'Peripheral'], true)
+                || isset($linkedComputerInScope[$key])) {
+                $exclusionId = (int) ($excludedRow['id'] ?? 0);
+                if ($exclusionId <= 0) {
+                    continue;
+                }
+                $restored = $DB->update(
+                    'glpi_plugin_departmentassets_inventory_exclusions',
+                    [
+                        'reason' => '__RESTORED_AUTO_LINK_SCOPE__',
+                        'users_id' => (int) Session::getLoginUserID(),
+                        'date_creation' => date('Y-m-d H:i:s'),
+                    ],
+                    ['id' => $exclusionId]
+                );
+                if ($restored) {
+                    unset($excludedAssets[$key], $autoExcludedAssets[$key]);
+                    $restoredAutoExclusions[$key] = true;
+                }
+            }
+        }
+
         $byEntity = [];
         foreach ($DB->request([
             'SELECT' => ['id'],
@@ -844,11 +911,9 @@ class PluginDepartmentassetsInventory
                 ];
             }
         }
-        $assetEntities = [];
         foreach ($assets as $asset) {
             $entityId = (int) $asset['entities_id'];
             $key = $asset['itemtype'] . ':' . (int) $asset['id'];
-            $assetEntities[$key] = $entityId;
             if (!isset($byEntity[$entityId])) {
                 $byEntity[$entityId] = ['entities_id' => $entityId, 'assets' => 0, 'included' => 0, 'excluded' => 0, 'denied' => 0, 'auto_unreadable' => 0, 'items' => []];
             }
@@ -938,62 +1003,6 @@ class PluginDepartmentassetsInventory
             }
         }
         unset($entitySummary);
-        $conflicts = [];
-        $links = [];
-        $linkedComputerInScope = [];
-        if ($DB->tableExists('glpi_computers_items')) {
-            foreach ($DB->request([
-                'SELECT' => ['computers_id', 'itemtype', 'items_id'],
-                'FROM' => 'glpi_computers_items',
-                'WHERE' => ['is_deleted' => 0],
-            ]) as $link) {
-                $computerKey = 'Computer:' . (int) $link['computers_id'];
-                $linkedKey = (string) $link['itemtype'] . ':' . (int) $link['items_id'];
-                if (isset($assetEntities[$computerKey], $assetEntities[$linkedKey])) {
-                    $linkedComputerInScope[$linkedKey] = true;
-                    $links[] = [
-                        'computers_id' => (int) $link['computers_id'],
-                        'itemtype' => (string) $link['itemtype'],
-                        'items_id' => (int) $link['items_id'],
-                    ];
-                }
-                if (isset($assetEntities[$computerKey], $assetEntities[$linkedKey])
-                    && $assetEntities[$computerKey] !== $assetEntities[$linkedKey]) {
-                    $conflicts[] = [
-                        'computer_id' => (int) $link['computers_id'],
-                        'itemtype' => (string) $link['itemtype'],
-                        'items_id' => (int) $link['items_id'],
-                        'computer_entity' => $assetEntities[$computerKey],
-                        'asset_entity' => $assetEntities[$linkedKey],
-                    ];
-                }
-            }
-        }
-        // Reconcile old automatic exclusions against the current rules and current links.
-        // Only Monitor and Peripheral require an in-scope Computer link. Independent
-        // Generic Objects (for example CCDC desks, chairs and cabinets) must remain eligible.
-        foreach ($autoExcludedAssets as $key => $_) {
-            $excludedRow = $excludedAssets[$key] ?? [];
-            $itemtype = (string) ($excludedRow['itemtype'] ?? '');
-            if (!in_array($itemtype, ['Monitor', 'Peripheral'], true)
-                || isset($linkedComputerInScope[$key])) {
-                $exclusionId = (int) ($excludedRow['id'] ?? 0);
-                if ($exclusionId > 0) {
-                    $DB->update(
-                        'glpi_plugin_departmentassets_inventory_exclusions',
-                        [
-                            'reason' => '__RESTORED_AUTO_LINK_SCOPE__',
-                            'users_id' => (int) Session::getLoginUserID(),
-                            'date_creation' => date('Y-m-d H:i:s'),
-                        ],
-                        ['id' => $exclusionId]
-                    );
-                }
-                unset($excludedAssets[$key], $autoExcludedAssets[$key]);
-                $restoredAutoExclusions[$key] = true;
-            }
-        }
-
         // Automatically exclude unlinked Monitors and Peripherals outside the reviewed Computer scope.
         // A single in-scope Computer link is sufficient, even if other links are outside the scope.
         foreach ($assets as $asset) {
