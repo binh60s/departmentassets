@@ -255,6 +255,9 @@ if (($_GET['export'] ?? '') === 'xls') {
     $inventoryStatusLabel = $inventory['status'] === 'closed'
         ? 'Đã chốt'
         : ($inventory['status'] === 'open' ? 'Đang kiểm kê' : $inventory['status']);
+    // Sheet Tổng hợp chỉ tạo nhãn và công thức; Excel tự tính toàn bộ số liệu.
+    // Dữ liệu chi tiết bắt đầu ở dòng 4: A = Sheet/Phòng ban, B = Loại tài sản,
+    // K = Kết quả kiểm kê. IFERROR đưa lỗi đếm về 0.
     $summaryRows = [
         ['style' => 'title', 'height' => 30, 'cells' => ['BÁO CÁO KIỂM KÊ TÀI SẢN']],
         ['style' => 'meta', 'cells' => [['value' => 'Mã đợt', 'style' => 'label'], $inventory['code']]],
@@ -265,21 +268,38 @@ if (($_GET['export'] ?? '') === 'xls') {
         ['style' => 'meta', 'cells' => [['value' => 'Thời điểm chốt', 'style' => 'label'], $inventory['closed_at'] ?: '']],
         ['style' => 'body', 'cells' => []],
         ['style' => 'header', 'height' => 30, 'cells' => [
-            'Phòng ban / Sheet', 'Tài sản', 'Có', 'Không', 'Trạng thái',
-            'Người lưu', 'Thời điểm lưu', 'Người xác nhận', 'Thời điểm xác nhận'
+            'Phòng ban / Entity', 'Tổng tài sản đọc được', 'Đưa vào dự kiến', 'Loại trừ', 'Không đọc được'
         ]]
     ];
     foreach ($sheets as $sheet) {
         $summaryRows[] = ['style' => 'body', 'cells' => [
             plugin_departmentassets_report_entity_label($sheet['name']),
-            ['value' => $sheet['assets'], 'type' => 'Number', 'style' => 'number'],
-            ['value' => $sheet['present'], 'type' => 'Number', 'style' => 'number'],
-            ['value' => $sheet['absent'], 'type' => 'Number', 'style' => 'number'],
-            $sheet['status'] === 'confirmed' ? 'Đã xác nhận' : 'Chờ xác nhận',
-            plugin_departmentassets_report_user($sheet['checked_by']),
-            $sheet['checked_at'] ?: '',
-            plugin_departmentassets_report_user($sheet['confirmed_by']),
-            $sheet['confirmed_at'] ?: ''
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C1:R65536C1,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C1:R65536C1,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R4C1:R65536C1,RC1,\'Chi tiet tai san\'!R4C11:R65536C11,"Loại trừ"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R4C1:R65536C1,RC1,\'Chi tiet tai san\'!R4C11:R65536C11,"Không đọc được"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number']
+        ]];
+    }
+    // Bảng thứ hai: tổng hợp theo loại tài sản, giữ nguyên năm cột.
+    $summaryRows[] = ['style' => 'body', 'cells' => []];
+    $summaryRows[] = ['style' => 'header', 'height' => 30, 'cells' => [
+        'Loại tài sản', 'Tổng tài sản đọc được', 'Đưa vào dự kiến', 'Loại trừ', 'Không đọc được'
+    ]];
+    $assetTypes = [];
+    foreach ($assets as $asset) {
+        $assetType = (string) $asset['itemtype'];
+        if (!in_array($assetType, $assetTypes, true)) {
+            $assetTypes[] = $assetType;
+        }
+    }
+    sort($assetTypes, SORT_NATURAL | SORT_FLAG_CASE);
+    foreach ($assetTypes as $assetType) {
+        $summaryRows[] = ['style' => 'body', 'cells' => [
+            $assetType,
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,"Loại trừ"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,"Không đọc được"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number']
         ]];
     }
 
