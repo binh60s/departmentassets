@@ -2,35 +2,13 @@
 include('../../../inc/includes.php');
 Session::checkCentralAccess();
 require_once __DIR__ . '/../inc/inventory.class.php';
+require_once __DIR__ . '/../inc/localization.class.php';
 require_once __DIR__ . '/../inc/permission.class.php';
 require_once __DIR__ . '/../inc/spreadsheetml.class.php';
 
 function plugin_departmentassets_asset_type_label($itemtype)
 {
-    global $LANG, $CFG_GLPI;
-
-    $itemtype = trim((string) $itemtype);
-    if ($itemtype === '') {
-        return '';
-    }
-
-    // Generic Objects stores custom labels in its generated locale files.
-    // Load the active language file when the label has not already been loaded.
-    if ($itemtype === 'PluginGenericobjectCcdcbanghe') {
-        $language = (string) ($_SESSION['glpilanguage'] ?? ($CFG_GLPI['language'] ?? 'vi_VN'));
-        $language = preg_replace('/[^A-Za-z0-9_]/', '', $language);
-        $localeFile = GLPI_ROOT . '/files/_plugins/genericobject/locales/ccdcbanghe/ccdcbanghe.' . $language . '.php';
-        if (is_file($localeFile) && !isset($LANG['genericobject'][$itemtype][0])) {
-            include_once $localeFile;
-        }
-        $label = trim((string) ($LANG['genericobject'][$itemtype][0] ?? ''));
-        if ($label !== '') {
-            return $label;
-        }
-        return 'Công cụ dụng cụ';
-    }
-
-    return $itemtype;
+    return plugin_departmentassets_localized_itemtype_name($itemtype);
 }
 
 function plugin_departmentassets_draft_decode_entities($value)
