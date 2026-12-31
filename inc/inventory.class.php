@@ -802,7 +802,7 @@ class PluginDepartmentassetsInventory
         $autoExcludedAssets = [];
         $restoredAutoExclusions = [];
         foreach ($DB->request([
-            'SELECT' => ['itemtype', 'items_id', 'reason', 'users_id', 'date_creation'],
+            'SELECT' => ['id', 'itemtype', 'items_id', 'reason', 'users_id', 'date_creation'],
             'FROM' => 'glpi_plugin_departmentassets_inventory_exclusions',
             'WHERE' => ['inventories_id' => $inventoryId],
         ]) as $row) {
@@ -969,12 +969,37 @@ class PluginDepartmentassetsInventory
                 }
             }
         }
-        // Automatically exclude non-Printer assets that have no linked Computer in the reviewed scope.
+        // Reconcile old automatic exclusions against the current rules and current links.
+        // Only Monitor and Peripheral require an in-scope Computer link. Independent
+        // Generic Objects (for example CCDC desks, chairs and cabinets) must remain eligible.
+        foreach ($autoExcludedAssets as $key => $_) {
+            $excludedRow = $excludedAssets[$key] ?? [];
+            $itemtype = (string) ($excludedRow['itemtype'] ?? '');
+            if (!in_array($itemtype, ['Monitor', 'Peripheral'], true)
+                || isset($linkedComputerInScope[$key])) {
+                $exclusionId = (int) ($excludedRow['id'] ?? 0);
+                if ($exclusionId > 0) {
+                    $DB->update(
+                        'glpi_plugin_departmentassets_inventory_exclusions',
+                        [
+                            'reason' => '__RESTORED_AUTO_LINK_SCOPE__',
+                            'users_id' => (int) Session::getLoginUserID(),
+                            'date_creation' => date('Y-m-d H:i:s'),
+                        ],
+                        ['id' => $exclusionId]
+                    );
+                }
+                unset($excludedAssets[$key], $autoExcludedAssets[$key]);
+                $restoredAutoExclusions[$key] = true;
+            }
+        }
+
+        // Automatically exclude unlinked Monitors and Peripherals outside the reviewed Computer scope.
         // A single in-scope Computer link is sufficient, even if other links are outside the scope.
         foreach ($assets as $asset) {
             $itemtype = (string) $asset['itemtype'];
             $assetId = (int) $asset['id'];
-            if ($itemtype === 'Computer' || $itemtype === 'Printer') {
+            if (!in_array($itemtype, ['Monitor', 'Peripheral'], true)) {
                 continue;
             }
             $key = $itemtype . ':' . $assetId;
