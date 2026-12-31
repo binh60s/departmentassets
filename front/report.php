@@ -298,8 +298,8 @@ if (($_GET['export'] ?? '') === 'xls') {
             $assetType,
             ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
             ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,RC1),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
-            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,"Loại trừ"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
-            ['formula' => '=IFERROR(COUNTIF(\'Chi tiet tai san\'!R4C2:R65536C2,"Không đọc được"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number']
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R4C2:R65536C2,RC1,\'Chi tiet tai san\'!R4C11:R65536C11,"Loại trừ"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number'],
+            ['formula' => '=IFERROR(COUNTIFS(\'Chi tiet tai san\'!R4C2:R65536C2,RC1,\'Chi tiet tai san\'!R4C11:R65536C11,"Không đọc được"),0)', 'value' => 0, 'type' => 'Number', 'style' => 'number']
         ]];
     }
 
