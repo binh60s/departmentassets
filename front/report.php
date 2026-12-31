@@ -442,6 +442,11 @@ if ($inventory['status'] === 'closed') {
 }
 echo "</div></div></div>";
 
+// Official BM-08 heading artwork is shared by the on-screen report and browser
+// print output (Save as PDF). Keep it between the inventory summary and BM-08.
+$bm08HeadingImage = $CFG_GLPI['root_doc'] . '/plugins/departmentassets/doc/TieudeBM08.png';
+echo "<div class='departmentassets-bm08-heading'><img src='" . plugin_departmentassets_report_escape($bm08HeadingImage) . "' alt='Tiêu đề Báo cáo tổng hợp kết quả kiểm kê BM-08'></div>";
+
 echo "<div class='card mb-3'><div class='card-header'><strong>BM-08 · Báo cáo tổng hợp kết quả kiểm kê</strong></div><div class='table-responsive'><table class='table table-striped mb-0'><thead><tr><th>Phòng ban / Sheet</th><th class='text-end'>Tài sản</th><th class='text-end'>Có</th><th class='text-end'>Không</th><th>Trạng thái</th><th>Người lưu</th><th>Thời điểm lưu</th><th>Người xác nhận</th><th>Thời điểm xác nhận</th></tr></thead><tbody>";
 foreach ($sheets as $sheet) {
     echo "<tr><td>" . plugin_departmentassets_report_escape(plugin_departmentassets_report_entity_label($sheet['name'])) . "</td>";
@@ -506,6 +511,8 @@ document.addEventListener('click', function (event) {
 });
 </script>
 <style>
+.departmentassets-bm08-heading { width: 100%; margin: 18px auto 14px; text-align: center; }
+.departmentassets-bm08-heading img { display: block; width: 100%; max-width: 1285px; height: auto; margin: 0 auto; }
 .departmentassets-bm07-table { max-height: 500px; overflow-x: auto; overflow-y: auto; }
 .departmentassets-bm07-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bs-table-bg, #fff); }
 .departmentassets-tree-toggle { border: 0; background: transparent; padding: 0 2px; cursor: pointer; color: inherit; font-weight: 700; }
@@ -514,6 +521,8 @@ document.addEventListener('click', function (event) {
 .departmentassets-tree-table tr[hidden] { display: none !important; }
 @media print {
     #header, .navbar, .page-header, .btn, a.btn { display: none !important; }
+    .departmentassets-bm08-heading { display: block !important; margin: 10mm auto 6mm !important; break-inside: avoid; page-break-inside: avoid; }
+    .departmentassets-bm08-heading img { width: 100% !important; max-width: 100% !important; height: auto !important; }
     body { background: #fff !important; }
     .container-fluid { width: 100% !important; max-width: none !important; }
     .card { border: 1px solid #bbb !important; break-inside: avoid; }
