@@ -167,7 +167,7 @@ if ($row && isset($_GET['print'])) {
         echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>' . plugin_departmentassets_bm07_e($row['code']) . ' - BM07</title><style>
         @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
-        .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 4mm; }
+        .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 10mm; }
         body { margin: 0; color: #000; background: #fff; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.45; }
         .paper { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 25mm 25mm 20mm; background: #fff; }
         .rule { width: 62%; margin: 0 auto; border-top: 1px dashed #222; height: 0; }
@@ -258,7 +258,7 @@ if (!$id && !isset($_GET['new'])) {
     };
     if ($editable) {
         echo "<style>
-        .bm07-editor .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 4mm; }
+        .bm07-editor .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 10mm; }
         .bm07-editor { width:210mm; max-width:100%; min-height:297mm; margin:0 auto; padding:22mm 25mm; background:#fff; color:#000; font-family:'Times New Roman',Times,serif; font-size:12pt; line-height:1.45; box-shadow:0 1px 8px #bbb; }
         .bm07-editor .rule { width:62%; margin:0 auto; border-top:1px dashed #222; }
         .bm07-editor h3 { margin:4mm 0 0; text-align:center; font-size:14pt; font-weight:bold; }
@@ -288,7 +288,7 @@ if (!$id && !isset($_GET['new'])) {
             return $time ? date('d / m / Y', $time) : '____ / ____ / ______';
         };
         echo "<style>
-        .bm07-paper-preview .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 4mm; }
+        .bm07-paper-preview .bm07-logo { display:block; width:100%; max-height:35mm; object-fit:contain; margin:0 auto 10mm; }
         .bm07-paper-preview { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 22mm 25mm; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.45; box-shadow: 0 1px 8px #bbb; }
         .bm07-paper-preview .rule { width: 62%; margin: 0 auto; border-top: 1px dashed #222; }
         .bm07-paper-preview h3 { margin: 4mm 0 0; text-align: center; font-size: 14pt; font-weight: bold; }
